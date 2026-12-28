@@ -4,6 +4,7 @@ games=$(realpath "$1")
 spp=${2:-}
 if [[ -n $spp ]]; then spp=$(realpath "$spp"); fi
 cd "$(dirname "$0")"
+version=$(<fr.version.txt)
 ulimit -c 0
 for platform in linux starsector-core;do
  game=$games/$platform
@@ -35,7 +36,7 @@ for platform in linux starsector-core;do
   javac --release 17 -proc:none -cp "$cp" -d "$dir/$suite" "${files[@]}"
   jvm=(timeout 15 java -XX:ActiveProcessorCount=2 -Xmx224m -Xverify:all -Djava.awt.headless=true -Djava.io.tmpdir="$dir" -Duser.home="$dir" -Dlog4j.configuration=file:logs.properties "-javaagent:$fr" "${extra[@]}" -cp "$cp")
   if [[ $suite == bar ]];then
-    (cd "$dir"; "${jvm[@]}" Smoke; "${jvm[@]}" Names; "${jvm[@]}" QueueTest)
+    (cd "$dir"; "${jvm[@]}" Smoke "$version"; "${jvm[@]}" Names; "${jvm[@]}" QueueTest)
   elif [[ $suite == normals ]];then
     (cd "$dir"; "${jvm[@]}" Normals)
   elif [[ $suite == receipts ]];then

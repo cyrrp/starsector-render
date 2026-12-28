@@ -1,4 +1,9 @@
-v1.0.10-cyrrp
+v1.1.0
+
+- The log, `fr.version` and `fr.version.txt` report `v1.1.0`. The game retains Genir's compact `FR1.0` label.
+- Both agents are checked against the release version before packaging.
+
+Changes from Genir's v1.0.10
 
 - Packaged Windows and Linux agents together. Linux can use DDSCache paths copied from Windows.
 - Reduced loading stalls during sprite uploads and serialized OpenAL buffer allocation.

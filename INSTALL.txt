@@ -1,4 +1,4 @@
-Fast Rendering v1.0.10-cyrrp • Starsector 0.98.5a-RC10
+Fast Rendering v1.1.0 • Starsector 0.98.5a-RC10
 Original mod by Genir • https://github.com/Halke1986/starsector-render
 Modified build by cyrrp, distributed with Genir's permission.
 
@@ -15,7 +15,7 @@ UPDATING AN EXISTING INSTALLATION (including Mikohime)
    For example, if your Linux launcher uses fr.jar, rename fr-linux.jar
    to fr.jar when copying. On Windows also update fr.version.txt.
 3. Keep your existing launcher, memory settings and agent order. Start
-   the game as usual. Look for "Fast Rendering: v1.0.10-cyrrp" in the log.
+   the game as usual. Look for "Fast Rendering: v1.1.0" in the log.
    If a configurator reinstalls FR, check the version again.
 
 NEW WINDOWS INSTALLATION
@@ -76,7 +76,7 @@ the files copied from this archive.
    переименуйте fr-linux.jar в fr.jar. На Windows обновите и fr.version.txt.
 3. Оставьте свой лаунчер, настройки памяти и порядок агентов. Запустите
    игру как обычно. В журнале должна появиться строка
-   "Fast Rendering: v1.0.10-cyrrp". Если конфигуратор переустановит
+   "Fast Rendering: v1.1.0". Если конфигуратор переустановит
    FR, ещё раз проверьте версию.
 
 ПЕРВАЯ УСТАНОВКА НА WINDOWS
