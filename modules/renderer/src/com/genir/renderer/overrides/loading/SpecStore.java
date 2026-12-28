@@ -52,33 +52,28 @@ public class SpecStore {
      * Performance optimization.
      */
     public static String SpecStore_normalizeQuotationMarks(String str) {
-        if (str == null || str.isEmpty()) {
-            return str;
-        }
-
-        char[] chars = new char[str.length()];
-
-        str.getChars(0, str.length(), chars, 0);
-
-        boolean replaced = false;
+        // The two original regexes collapse each run of the same kind of curly quote.
+        char[] chars = null;
+        int length = 0;
+        char previous = 0;
         for (int i = 0; i < str.length(); i++) {
-            switch (chars[i]) {
-                case '“', '”':
-                    chars[i] = '"';
-                    replaced = true;
-                    break;
-
-                case '‘', '’', '�':
-                    chars[i] = '\'';
-                    replaced = true;
-                    break;
+            char c = str.charAt(i);
+            char quote = switch (c) {
+                case '“', '”' -> '"';
+                case '‘', '’', '\ufffd' -> '\'';
+                default -> 0;
+            };
+            if (quote != 0) {
+                if (quote == previous) continue;
+                if (chars == null) {
+                    chars = str.toCharArray();
+                    length = i;
+                }
+                c = quote;
             }
+            previous = quote;
+            if (chars != null) chars[length++] = c;
         }
-
-        if (!replaced) {
-            return str;
-        }
-
-        return new String(chars, 0, str.length());
+        return chars == null ? str : new String(chars, 0, length);
     }
 }

@@ -25,6 +25,7 @@ public class Smoke {
     String expected="Starsector "+gameVersion.getField("versionOnly").get(null)+" "+shortVersion;
     if(!expected.equals(label))throw new AssertionError("version label: "+label);
     System.out.println("PASS "+label+" / fr.version="+version);
+    Loading.verify();
     GL11.stub();Class.forName("com.fs.starfarer.loading.ResourceLoaderState", false,Smoke.class.getClassLoader()).getDeclaredMethods();
     int count=0; for(var m:Class.forName("org.lwjgl.openal.AL10",false,Smoke.class.getClassLoader()).getDeclaredMethods())if(m.getName().equals("alGenBuffers") && java.lang.reflect.Modifier.isSynchronized(m.getModifiers()))count++;if(count!=2)throw new AssertionError("AL wrappers "+count);
     Global.setSettings((SettingsAPI)java.lang.reflect.Proxy.newProxyInstance(Smoke.class.getClassLoader(),new Class<?>[]{SettingsAPI.class},(p,m,a)-> {

@@ -1,4 +1,4 @@
-Fast Rendering v1.1.0 • Starsector 0.98.5a-RC10
+Fast Rendering v1.1.1 • Starsector 0.98.5a-RC10
 Original mod by Genir • https://github.com/Halke1986/starsector-render
 Modified build by cyrrp, distributed with Genir's permission.
 
@@ -15,7 +15,7 @@ UPDATING AN EXISTING INSTALLATION (including Mikohime)
    For example, if your Linux launcher uses fr.jar, rename fr-linux.jar
    to fr.jar when copying. On Windows also update fr.version.txt.
 3. Keep your existing launcher, memory settings and agent order. Start
-   the game as usual. Look for "Fast Rendering: v1.1.0" in the log.
+   the game as usual. Look for "Fast Rendering: v1.1.1" in the log.
    If a configurator reinstalls FR, check the version again.
 
 NEW WINDOWS INSTALLATION
@@ -35,7 +35,7 @@ If you also use AFAP or StarsectorPrepatcher, keep their -javaagent lines
 after FR, in that order. Load each agent once. With an existing resource
 cache agent, keep it before FR. An AFAP profile may need one new capture.
 
-With StarsectorPrepatcher 0.25.0 and Vram Optimizer, the first run
+With StarsectorPrepatcher 0.25.1 and Vram Optimizer, the first run
 learns which DDS textures produced the cached GraphicsLib normal maps.
 Keep your cache. Later runs can leave those sprites unloaded until use.
 A driver or renderer update can require one more learning pass.
@@ -76,7 +76,7 @@ the files copied from this archive.
    переименуйте fr-linux.jar в fr.jar. На Windows обновите и fr.version.txt.
 3. Оставьте свой лаунчер, настройки памяти и порядок агентов. Запустите
    игру как обычно. В журнале должна появиться строка
-   "Fast Rendering: v1.1.0". Если конфигуратор переустановит
+   "Fast Rendering: v1.1.1". Если конфигуратор переустановит
    FR, ещё раз проверьте версию.
 
 ПЕРВАЯ УСТАНОВКА НА WINDOWS
@@ -97,7 +97,7 @@ the files copied from this archive.
 Агент кэширования ресурсов, если он есть, оставьте перед FR.
 После обновления AFAP может потребоваться однократное создание снимка.
 
-Со StarsectorPrepatcher 0.25.0 и Vram Optimizer при первом запуске
+Со StarsectorPrepatcher 0.25.1 и Vram Optimizer при первом запуске
 запоминается связь DDS с готовыми нормалями GraphicsLib. Сохраните кэш.
 При следующих запусках спрайты могут оставаться выгруженными до первого
 обращения. После обновления драйвера или FR может понадобиться ещё один

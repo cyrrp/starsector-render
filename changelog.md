@@ -1,3 +1,9 @@
+v1.1.1
+
+- Merged Genir's method lookup, CSV loading and quotation mark changes through 3319e2d0.
+- Retained Starsector's last completed row in malformed CSV errors and its handling of repeated curly quotes.
+- StarsectorPrepatcher 0.25.1 recognizes the new parser. The compact menu label is FR1.1.
+
 v1.1.0
 
 - The log, `fr.version` and `fr.version.txt` report `v1.1.0`. The game retains Genir's compact `FR1.0` label.

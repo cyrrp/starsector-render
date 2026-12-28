@@ -19,21 +19,25 @@ import java.util.Set;
  */
 public class CSVLoader {
     public static JSONArray CSVLoader_loadCSV(String csvText) throws JSONException {
-        CSVData data = parseCSV(csvText);
+        CSVData data = parseCSV(csvText, true);
         if (data == null) {
             return new JSONArray();
         }
 
         JSONArray rows = new JSONArray();
         for (List<String> dataRow : data.rows()) {
-            JSONObject row = new JSONObject();
-            for (int i = 0; i < dataRow.size(); i++) {
-                row.put(data.columnNames().get(i), dataRow.get(i));
-            }
-            rows.put(row);
+            rows.put(csvRow(data.columnNames(), dataRow));
         }
 
         return rows;
+    }
+
+    private static JSONObject csvRow(List<String> columns, List<String> values) throws JSONException {
+        JSONObject row = new JSONObject();
+        for (int i = 0; i < values.size(); i++) {
+            row.put(columns.get(i), values.get(i));
+        }
+        return row;
     }
 
     public static JSONArray getMergedSpreadsheetDataForMod(String uniqueColumn, String path, String mod) throws IOException, JSONException {
@@ -80,7 +84,7 @@ public class CSVLoader {
             // Read CSV data.
             InputStream stream = streamLocation.two;
             String csvText = LoadingUtils.LoadingUtils_readStreamAsString(stream);
-            CSVData csvData = parseCSV(csvText);
+            CSVData csvData = parseCSV(csvText, false);
             if (csvData == null) {
                 continue;
             }
@@ -108,12 +112,7 @@ public class CSVLoader {
                 }
 
                 // Build JSONObject from the row data.
-                JSONObject jsonRow = new JSONObject();
-                for (int k = 0; k < stringRow.size(); k++) {
-                    String columnName = csvData.columnNames().get(k);
-                    String columnValue = stringRow.get(k);
-                    jsonRow.put(columnName, columnValue);
-                }
+                JSONObject jsonRow = csvRow(csvData.columnNames(), stringRow);
 
                 jsonRow.put("fs_rowSource", rowSource);
                 jsonRows.add(jsonRow);
@@ -121,7 +120,7 @@ public class CSVLoader {
         }
     }
 
-    private static CSVData parseCSV(String csvText) throws JSONException {
+    private static CSVData parseCSV(String csvText, boolean reportLastRow) throws JSONException {
         csvText = csvText.replace("\r\n", "\n");
 
         int headerLineEnd = csvText.indexOf("\n");
@@ -198,7 +197,11 @@ public class CSVLoader {
         }
 
         if (insideQuotes) {
-            throw new JSONException("Mismatched quotes in the string; last quote: [" + quoteContext + "]");
+            String message = "Mismatched quotes in the string; last quote: [" + quoteContext + "]";
+            // Only the game's single-file loader includes the last complete row in this error.
+            if (!reportLastRow) throw new JSONException(message);
+            throw new JSONException(message + ", last added row:\n" +
+                    (rows.isEmpty() ? null : csvRow(columnNames, rows.get(rows.size() - 1)).toString(2)));
         }
 
         return new CSVData(columnNames, rows);
