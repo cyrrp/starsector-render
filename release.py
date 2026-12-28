@@ -1,42 +1,38 @@
+"""Package both agents built by build.sh into a ready-to-install mod."""
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import os
-import subprocess
-import zipfile
+import sys
 
-# List of files and directories to be compressed
-files_and_directories = ["jars/compile/fr.jar", "fr.bat", "readme.txt", "fr.version.txt", "fr.vmparams", "executable/fr.exe"]
-archive_names = {"jars/compile/fr.jar": "fr.jar", "readme.txt": "fr.readme.txt", "executable/fr.exe": "fr.exe"}
-
-# Function to get the latest Git tag
-def get_latest_git_tag():
-    try:
-        # Using subprocess to execute git command
-        completed_process = subprocess.run(["git", "describe", "--tags", "--abbrev=0"], capture_output=True, text=True, check=True)
-        # The stdout attribute contains the output of the command
-        latest_tag = completed_process.stdout.strip()
-        return latest_tag
-    except subprocess.CalledProcessError as e:
-        # In case of an error (e.g., Git not installed, or not a Git repository)
-        return f"Error: {e}"
-
-# The name of the zip file
-internal_dir = f"fast_rendering_{get_latest_git_tag()}"
-zip_filename = f"{internal_dir}.zip"
-
-# Create a ZipFile object in write mode
-with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
-    for path in files_and_directories:
-        if os.path.isdir(path):
-            # If it's a directory, add the directory and all its contents
-            for root, dirs, files in os.walk(path):
-                # Add directory itself
-                zipf.write(root, os.path.join(internal_dir, os.path.relpath(root, start=".")))
-
-                for file in files:
-                    file_path = os.path.join(root, file)
-                    # Define the archive path for each file
-                    archive_file_path = os.path.join(internal_dir, os.path.relpath(file_path, start="."))
-                    zipf.write(file_path, archive_file_path)
-        else:
-            # If it's a file, just add it
-            zipf.write(path, os.path.join(internal_dir, archive_names.get(path, path)))
-
+out = Path(sys.argv[1] if len(sys.argv) > 1 else 'out').resolve()
+out.mkdir(parents=True, exist_ok=True)
+os.chdir(Path(__file__).resolve().parent)
+version = Path('fr.version.txt').read_text().strip()
+name = 'FastRendering-' + version
+files = {
+    'README.txt': Path('INSTALL.txt').read_bytes(),
+    'LICENSE': Path('LICENSE').read_bytes(),
+    'ASM-LICENSE.txt': Path('ASM-LICENSE.txt').read_bytes(),
+    'Windows/fr.bat': Path('fr.bat').read_bytes(),
+    'Windows/fr.exe': Path('executable/fr.exe').read_bytes(),
+    'Windows/fr.readme.txt': Path('fr.readme.txt').read_bytes(),
+    'Windows/fr.vmparams': Path('fr.vmparams').read_bytes(),
+    'Windows/fr.jar': Path('out/starsector-core/fr.jar').read_bytes(),
+    'Windows/fr.version.txt': version.encode(),
+    'Linux/fr-linux.jar': Path('out/linux/fr.jar').read_bytes(),
+    'Linux/fr.sh': Path('fr.sh').read_bytes(),
+}
+params = files['Windows/fr.vmparams'].decode('ascii')
+params = params.replace(r'-Djava.library.path=native\\windows',
+                        '-Djava.library.path=./native/linux\n-Dcom.fs.starfarer.settings.linux=true')
+params = params.replace('.paths.saves=../', '.paths.saves=./').replace(
+    '.paths.screenshots=../', '.paths.screenshots=./').replace('.paths.mods=../', '.paths.mods=./')
+params = params.replace('fr.jar', 'fr-linux.jar').replace(';', ':')
+files['Linux/fr.linux.vmparams'] = params.encode('ascii')
+with ZipFile(out / (name + '.zip'), 'x') as archive:
+    for filename, contents in files.items():
+        entry = ZipInfo(name + '/' + filename, (2000, 1, 1, 0, 0, 0))
+        entry.create_system = 3
+        entry.external_attr = (0o100755 if filename.endswith('.sh') else 0o100644) << 16
+        archive.writestr(entry, contents, compress_type=ZIP_DEFLATED)
+print(out / (name + '.zip'))

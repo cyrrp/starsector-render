@@ -1,0 +1,10 @@
+--- a/com/genir/renderer/overrides/loading/LoadingBar.java
++++ b/com/genir/renderer/overrides/loading/LoadingBar.java
+@@ -49,2 +49,7 @@
+     public void shutdown() {
++        // Keep the shared drawable alive on macOS, as in the portable 1.0.10 build.
++        if (System.getProperty("os.name", "").toLowerCase().contains("mac")) {
++            return;
++        }
++
+         record LoadingBar$destroySharedDrawable(org.lwjgl.opengl.SharedDrawable sharedDrawable) implements GLCommand {

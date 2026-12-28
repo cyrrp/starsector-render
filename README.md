@@ -1,0 +1,37 @@
+# Fast Rendering for Starsector
+
+[Download v1.0.10-cyrrp for Windows and Linux](https://github.com/cyrrp/starsector-render/releases/tag/v1.0.10-cyrrp) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
+
+This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. The release ZIP contains both ready-to-use agents. Pick the folder for your operating system.
+
+Already using Fast Rendering or Mikohime? Close the game, back up your FR files and replace the JAR referenced by your launcher's `-javaagent` option. Keep its filename and your launcher settings. On Windows also update `fr.version.txt`. Check the game log for `Fast Rendering: v1.0.10-cyrrp`.
+
+For a new installation, use the [step-by-step instructions](INSTALL.txt). Fast Rendering runs beside the game JARs, outside the mods folder. See [Genir's compatibility notes](fr.readme.txt) for other mods.
+
+## What changes during loading
+
+- Graphics buffers are allocated in batches. The loading bar can draw while sprite uploads are queued. OpenAL buffer allocations run one at a time.
+- Linux can read VRAM Optimizer's DDS cache metadata copied from Windows. The files on disk stay as they are.
+- With [StarsectorPrepatcher 0.25.0](https://github.com/cyrrp/StarsectorPrepatcher/releases/tag/v0.25.0), cached GraphicsLib normal maps can stay compressed in video memory. Unused DDS sprites can remain unloaded during map validation.
+- Optional GL30 mipmap generation can change fine details and memory usage. It is off by default. See [the options](INSTALL.txt) before enabling it.
+
+When combining the agents, keep Fast Rendering first, [AFAP](https://github.com/cyrrp/AFAP) second and StarsectorPrepatcher last. An existing FR resource cache agent stays before Fast Rendering.
+
+## Building the fork
+
+Use a full Git clone on Linux with JDK 17, Bash, GNU coreutils, patch and Python 3. The build reads three files from the history of this repository. For the game classpath, pass the directory containing `starfarer.api.jar`, `fs.common_obf.jar`, `lwjgl.jar` and the other 0.98.5a-RC10 JARs.
+
+```sh
+git clone --branch cyrrp https://github.com/cyrrp/starsector-render.git
+cd starsector-render
+./build.sh /path/to/starsector-core
+python3 release.py
+```
+
+The agents and ZIP are written to `out/`. To run the tests, place the Linux and Windows game JARs under `/path/to/inputs/linux` and `/path/to/inputs/starsector-core` respectively. Run `./test.sh /path/to/inputs`. Pass a StarsectorPrepatcher directory as the second argument to test both agents together.
+
+The Windows renderer uses Genir's [258dcdb3](https://github.com/Halke1986/starsector-render/commit/258dcdb3ac730026b04ce9b0d8b5eb51e03123d6). The Linux build uses the earlier [v1.0.10](https://github.com/Halke1986/starsector-render/tree/v1.0.10) versions of three GL classes and the portable loading bar change. [The build script](build.sh) compiles both variants from source and applies [the startup changes](tools/Overlay.java) to the compiled renderer. The game JARs and compilation stubs stay out of the release.
+
+## Credits and licensing
+
+Original mod by Genir. Fork maintained by cyrrp. Both use [the Unlicense](LICENSE). The embedded ASM libraries retain their [own license](ASM-LICENSE.txt).

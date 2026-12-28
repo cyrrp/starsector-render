@@ -1,3 +1,10 @@
+v1.0.10-cyrrp
+
+- Packaged Windows and Linux agents together. Linux can use DDSCache paths copied from Windows.
+- Reduced loading stalls during sprite uploads and serialized OpenAL buffer allocation.
+- Added support for deferred DDS checks and BC7 normal maps with StarsectorPrepatcher 0.25.0.
+- Added optional GL30 mipmap generation for eligible textures. It is off by default.
+
 v1.0.10
 
 - Replaced fr.exe with a different implementation. Perhaps the new version will not trigger false positive antivirus warnings.  

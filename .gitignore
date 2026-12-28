@@ -5,3 +5,5 @@
 
 *.zip
 /executable/fr-icon.o
+
+/work/
