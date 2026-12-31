@@ -1,6 +1,7 @@
-Unreleased
+v1.2.0-rc.4 · experimental fork
 
-- Fixed Linux shutdown so the renderer releases instanced quad buffers, vertex arrays and shaders before closing the display.
+- Fixed Linux shutdown so the renderer calls `quads.close()` to release the instance buffer, vertex arrays and shader programs before closing the display.
+- Added a regression test for buffer deletion before display teardown on both platforms. OpenGL tests now use the same shutdown path as the game.
 
 v1.2.0-rc.3 · experimental fork
 

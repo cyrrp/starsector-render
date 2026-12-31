@@ -1,12 +1,14 @@
 # Fast Rendering for Starsector · GPU experiment
 
-This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original drawing path remains the default. The Windows build logs `v1.2.0-rc.3` and the compact game label displays `FR2.0-rc.3`.
+This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original drawing path remains the default. The Windows build logs `v1.2.0-rc.4` and the compact game label displays `FR2.0-rc.4`.
 
 Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features. Omit the second option for instancing alone. Remove both to return to the original renderer. The experiment needs OpenGL 3.3 compatibility support. It works independently of xCORE's optional CUDA calculations and requires no Prepatcher.
 
 ## Tested versions
 
-**FR 1.2.0-rc.3** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. The Windows test used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships. The Linux agent passed headless tests on Java 17. Linux gameplay and fullscreen rendering remain unverified.
+**FR 1.2.0-rc.4** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. This release fixes Linux shutdown by releasing instanced rendering resources before closing the display. Existing settings and rendering defaults are unchanged.
+
+Both agents passed headless and OpenGL tests. Linux testing used Java 17 under WSLg. Linux gameplay and fullscreen rendering remain unverified. The earlier Windows carrier benchmark used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships.
 
 | Optional component | Role in testing |
 | --- | --- |
@@ -60,13 +62,13 @@ Two background readers start when the hardware display first renders. They use t
 
 ## Windows preview installation
 
-For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.3` in the game log. No xCORE installation is needed.
+For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.4` in the game log. No xCORE installation is needed.
 
 ## Full installation
 
-[Download FR 1.2.0-rc.3](https://github.com/mordzerat/starsector-render/releases/tag/v1.2.0-rc.3) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
+[Download FR 1.2.0-rc.4](https://github.com/mordzerat/starsector-render/releases/tag/v1.2.0-rc.4) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
 
-This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. Download `FastRendering-v1.2.0-rc.3.zip` from the release assets. Use only the folder for your operating system. The package includes both agents and launchers.
+This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. Download `FastRendering-v1.2.0-rc.4.zip` from the release assets. Use only the folder for your operating system. The package includes both agents and launchers.
 
 For a new installation, use the [step-by-step instructions](INSTALL.txt). Fast Rendering runs beside the game JARs, outside the mods folder. See [Genir's compatibility notes](fr.readme.txt) for other mods.
 
