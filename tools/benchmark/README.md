@@ -1,5 +1,7 @@
 # Windowed carrier benchmark
 
+For a normal game session, [xCORE's built-in carrier benchmark](https://github.com/mordzerat/xCORE#carrier-benchmark) runs 800, 1,200, 1,600 and 2,000 combined DP individually or in sequence. It pauses at the results and keeps the game open. The developer harness below runs in a separate profile and exits automatically. Pass `-DP '800,1200,1600,2000'` for the same four sizes. Its default remains the three stages measured here.
+
 ## Combat preview with the hardware HUD
 
 Windows, Starsector 0.98.5a-RC10, Mikohime Java 28, i7-8700, RTX 3090, 1600 × 900 window. Both runs used FR v1.2.0-rc.3, the xCORE combat preview with adaptive CPU and CUDA, LunaLib 2.1.0, LazyLib 3.0 and the benchmark mission. The bottom-right HUD displayed 12 logical processors, GPU and VRAM. All three atlas pages were warm.

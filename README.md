@@ -17,6 +17,8 @@ Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features
 
 [AFAP 0.5.1](https://github.com/cyrrp/AFAP/releases/tag/v0.5.1) caches startup separately from the FR atlas. Keep its agent after FR. FR plans pages during loading and waits until the first normal frame to upload the texture array. This keeps the array out of AFAP's startup snapshot. Leave sound enabled for snapshot capture.
 
+The 37-mod test captured and restored an AFAP snapshot. A restored startup can bypass FR's texture loader. The atlas reported 365 textures after a regular startup and only two at the restored title screen. Other textures keep their ordinary rendering path. For consistent atlas benchmarks use the [isolated test profile](tools/benchmark/README.md), which omits AFAP.
+
 With instancing, `-Dfr.gpu.cull=true` optionally skips fully off-screen instances before upload. The test accounts for rotation and off-centre pivots, keeps edge intersections and falls back to the shader for perspective. It leaves texture coordinates and draw order intact. It is off by default. Its performance impact in combat is unmeasured.
 
 ## Atlas settings
@@ -34,7 +36,7 @@ The default texture array reserves three RGBA8 layers with four mip levels each,
 
 The local cache lives in `.cache/starsector-fr/atlas-v2` under the user's home directory. It contains layout metadata and processed texture pixels. Keep it local. FR fingerprints image contents, dimensions and sampling settings, reuses matching placements and rebuilds changed or damaged pages. Clearing the cache while the game is closed forces a rebuild. A warm cache still requires decoding source images and uploading to GPU memory.
 
-The windowed carrier test showed mixed results. See [benchmarks and reproduction steps](tools/benchmark/README.md) and [remaining checks](ROADMAP.md).
+The windowed carrier test showed mixed results. See [benchmarks and reproduction steps](tools/benchmark/README.md) and [remaining checks](ROADMAP.md). For an in-game comparison, the optional [xCORE carrier benchmark](https://github.com/mordzerat/xCORE#carrier-benchmark) offers 800, 1,200, 1,600 and 2,000 DP.
 
 ## Combat visuals
 

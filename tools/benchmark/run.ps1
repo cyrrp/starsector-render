@@ -5,7 +5,7 @@ param(
     [string]$XCore,
     [ValidateSet('ULTRA','PERFORMANCE','CUSTOM')][string]$Preset,
     [ValidateRange(15,300)][int]$Seconds=45,
-    [ValidatePattern('^(810|1200|1600|2000)(,(1200|1600|2000))*$')][string]$DP='1200,1600,2000',
+    [ValidatePattern('^(800|810|1200|1600|2000)(,(1200|1600|2000))*$')][string]$DP='1200,1600,2000',
     [string]$JavaHome=$env:JAVA_HOME,
     [string[]]$Options=@(),
     [switch]$PrepareOnly
