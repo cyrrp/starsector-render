@@ -1,6 +1,7 @@
 package com.genir.renderer.overrides.render.particle;
 
 import com.genir.renderer.ArrayViewList;
+import com.genir.renderer.overrides.CombatDetail;
 
 import java.util.Arrays;
 import java.util.List;
@@ -62,6 +63,7 @@ public class DynamicParticleGroup {
             particlesArray = Arrays.copyOf(particlesArray, particlesArray.length * 2);
         }
 
+        particle.frVisibility = 0;
         particlesArray[particlesNum] = particle;
 
         particlesNum++;
@@ -102,7 +104,9 @@ public class DynamicParticleGroup {
         first.initGroupRendering(posX, posY);
 
         for (int i = 0; i < particlesNum; i++) {
-            particlesArray[i].render();
+            BaseParticle particle = particlesArray[i];
+            particle.frVisibility = CombatDetail.visibility(particle, particle.frVisibility);
+            if (particle.frVisibility > 0) particle.render();
         }
 
         first.postBatch();

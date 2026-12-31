@@ -1,8 +1,10 @@
 # Fast Rendering for Starsector · GPU experiment
 
-This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original renderer remains the default. The Windows build logs `v1.2.0-rc.2` and the compact game label displays `FR2.0-rc.2`.
+This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original drawing path remains the default. The Windows build logs `v1.2.0-rc.3` and the compact game label displays `FR2.0-rc.3`.
 
 Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features. Omit the second option for instancing alone. Remove both to return to the original renderer. The experiment needs OpenGL 3.3 compatibility support. It works independently of xCORE's optional CUDA calculations and requires no Prepatcher.
+
+With instancing, `-Dfr.gpu.cull=true` optionally skips fully off-screen instances before upload. The test accounts for rotation and off-centre pivots, keeps edge intersections and falls back to the shader for perspective. It leaves texture coordinates and draw order intact. It is off by default. Its performance impact in combat is unmeasured.
 
 ## Atlas settings
 
@@ -12,7 +14,7 @@ FR packs eligible uncompressed ship, weapon, missile, debris and effect textures
 | --- | --- | --- |
 | `-Dfr.atlas.pageSize=4096` | 4096 | Square page size, rounded down to a power of two between 64 and 4096. |
 | `-Dfr.atlas.mib=256` | 256 | Additional GPU storage budget in MiB. Zero disables atlas allocation. |
-| `-Dfr.atlas.minSprites=4` | 4 | Minimum run of compatible, ordered sprites. |
+| `-Dfr.atlas.minSprites=3` | 3 | Minimum run of compatible, ordered sprites. |
 | `-Dfr.atlas.cache=off` | Enabled | Disable disk caching, or supply a cache directory instead of `off`. |
 
 The default texture array reserves three RGBA8 layers with four mip levels each, totalling 255 MiB of additional GPU storage. FR also keeps a bounded copy of eligible source pixels in memory for later layout changes. Oversized textures and overflow use the original path. Each tile has a padded border and independent mipmaps to limit bleeding.
@@ -21,19 +23,35 @@ The local cache lives in `.cache/starsector-fr/atlas-v2` under the user's home d
 
 The windowed carrier test showed mixed results. See [benchmarks and reproduction steps](tools/benchmark/README.md) and [remaining checks](ROADMAP.md).
 
+## Combat visuals
+
+FR runs independently. No other mod is required for the visual presets, the HUD or the renderer. Choose a JVM option below. Without an explicit preset, the optional xCORE LunaLib menu can select a preset on save. Otherwise the default is ULTRA.
+
+| Option | Combat detail |
+| --- | --- |
+| `-Dfr.detail=ULTRA` | Keep all effects. |
+| `-Dfr.detail=PERFORMANCE` | Target 26 FPS. At maximum reduction, draw 10% of cosmetic particles, simplify small additive effects on distant fighters and skip cosmetic debris. |
+| `-Dfr.detail=CUSTOM` | Set `-Dfr.targetFps=26`, `-Dfr.minParticles=50`, `-Dfr.fighterDetail=true` and `-Dfr.reduceDebris=true` as desired. |
+
+The frame rate target controls visual detail only. FR adjusts the share of new cosmetic particles and debris as frame time crosses the target. Each particle keeps its first visibility choice until it expires. Small additive fighter effects fade across at least eight frames. Pausing holds the current level. Hulls, hit particles, HUD elements and simulation updates stay active.
+
 ## Optional performance display on Windows
 
 Add `-Dfr.hud=true` to extend the game's FPS and idle counter in its Insignia font. The display shows system-wide usage for each logical processor, NVIDIA GPU 0 and its video memory. It works independently of atlas and instancing settings. The original counter must be visible. Remove the option to disable the display.
 
-Two background readers start when the FPS counter first renders. They use the system copies of `typeperf.exe` and `nvidia-smi.exe` at one-second intervals and stop on normal game exit. The CPU reader requires Windows performance counters with English names. Unavailable counters show `--`. The readings include other programs.
+The extended counter sits at the bottom right in combat and hides during campaign play by default. Standalone switches are `-Dfr.hud.campaign=true` and `-Dfr.hud.combat=false`. The optional xCORE Interface tab can change both settings and the hardware readout live.
 
-## Upstream installation and features
+Two background readers start when the hardware display first renders. They use the system copies of `typeperf.exe` and `nvidia-smi.exe` at one-second intervals and stop on normal game exit. The CPU reader requires Windows performance counters with English names. Unavailable counters show `--`. The readings include other programs.
+
+## Windows preview installation
+
+For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.3` in the game log. The preview ZIP contains the agent update only. No xCORE installation is needed.
+
+## Full installation
 
 [Download upstream v1.1.1 for Windows and Linux](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
 
-This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. The release ZIP contains both ready-to-use agents. Pick the folder for your operating system.
-
-Already using Fast Rendering or Mikohime? Close the game, back up your FR files and replace the JAR referenced by your launcher's `-javaagent` option. Keep its filename and your launcher settings. On Windows also update `fr.version.txt`. Check the game log for `Fast Rendering: v1.1.1`.
+This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. The upstream ZIP contains Windows and Linux agents. To use the experimental features on Windows, apply the preview update above after installing the upstream launcher.
 
 For a new installation, use the [step-by-step instructions](INSTALL.txt). Fast Rendering runs beside the game JARs, outside the mods folder. See [Genir's compatibility notes](fr.readme.txt) for other mods.
 
@@ -68,4 +86,4 @@ Both agents include Genir’s changes through [3319e2d0](https://github.com/Halk
 
 ## Credits and licensing
 
-Original mod by Genir. Fork maintained by cyrrp. Both use [the Unlicense](LICENSE). The embedded ASM libraries retain their [own license](ASM-LICENSE.txt).
+Original mod by Genir. This experimental fork by mordzerat builds on cyrrp's v1.1.1. The code uses [the Unlicense](LICENSE). The embedded ASM libraries retain their [own license](ASM-LICENSE.txt).

@@ -15,6 +15,11 @@ public final class Meter {
                 long render = -1;
                 out.println("timeNs,mainNs,renderNs");
                 while (true) {
+                    long paused = Long.getLong("fr.bench.paused", 0L);
+                    if (paused != 0 && System.nanoTime() - paused > 12_000_000_000L) {
+                        System.out.println("FRBENCH pause sample unavailable");
+                        System.exit(0);
+                    }
                     if (render == -1) {
                         for (var t : bean.getThreadInfo(bean.getAllThreadIds())) {
                             if (t != null && t.getThreadName().endsWith("-FR-Render")) {

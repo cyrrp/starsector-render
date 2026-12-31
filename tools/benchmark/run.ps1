@@ -2,6 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Game,
     [Parameter(Mandatory)][string]$Run,
     [string]$Agent,
+    [string]$XCore,
+    [ValidateSet('ULTRA','PERFORMANCE','CUSTOM')][string]$Preset,
     [ValidateRange(15,300)][int]$Seconds=45,
     [ValidatePattern('^(810|1200|1600|2000)(,(1200|1600|2000))*$')][string]$DP='1200,1600,2000',
     [string]$JavaHome=$env:JAVA_HOME,
@@ -25,8 +27,24 @@ $mod="$out/mods/bench"
 foreach($sub in @('saves','screenshots','logs','mods/bench/data/config','classes')) {
     New-Item -ItemType Directory -Force -Path "$out/$sub" | Out-Null
 }
-Copy-Item -LiteralPath "$Game/mods/xCORE" -Destination "$out/mods/xCORE" -Recurse
-'{"enabledMods":["xcore","frbench"]}' | Set-Content "$out/mods/enabled_mods.json" -Encoding ascii
+if (!$XCore) { $XCore = "$Game/mods/xCORE" }
+New-Item -ItemType Directory -Force -Path "$out/mods/xCORE" | Out-Null
+foreach ($part in 'agent','jars','mod_info.json','data') {
+    Copy-Item -LiteralPath "$XCore/$part" -Destination "$out/mods/xCORE" -Recurse
+}
+if (Test-Path "$Game/mods/xCORE/profiles") {
+    Copy-Item -LiteralPath "$Game/mods/xCORE/profiles" -Destination "$out/mods/xCORE" -Recurse
+}
+$mods = @('xcore','frbench')
+if ($Preset) {
+    foreach ($library in 'LazyLib','LunaLib') {
+        Copy-Item -LiteralPath "$Game/mods/$library" -Destination "$out/mods/$library" -Recurse
+    }
+    $mods = @('lw_lazylib','lunalib') + $mods
+    New-Item -ItemType Directory -Force -Path "$out/saves/common/LunaSettings" | Out-Null
+    @{xcoreDetail=$Preset; xcoreThreadMode='Adaptive'} | ConvertTo-Json | Set-Content "$out/saves/common/LunaSettings/xcore.json.data" -Encoding utf8NoBOM
+}
+@{enabledMods=$mods} | ConvertTo-Json | Set-Content "$out/mods/enabled_mods.json" -Encoding ascii
 '{"id":"frbench","name":"Carrier benchmark","description":"Windowed rendering test","author":"mordzerat","version":"1.0.0","gameVersion":"0.98.5a-RC10","jars":["bench.jar"]}' | Set-Content "$mod/mod_info.json" -Encoding ascii
 '{"vsync":false,"fps":300,"maxCombatZoom":5}' | Set-Content "$mod/data/config/settings.json" -Encoding ascii
 $mission="$mod/data/missions/frcarriers"

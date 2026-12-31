@@ -17,6 +17,9 @@ try {
     & "$JavaHome/bin/javac.exe" --release 17 -proc:none -cp $fr -d hud "$root/test/HudTest.java"
     if ($LASTEXITCODE) { throw 'HUD test compilation failed' }
     Invoke-TestJava -cp "$work/hud;$fr" com.genir.renderer.overrides.render.font.HudTest
+    & "$JavaHome/bin/javac.exe" --release 17 -proc:none -cp $fr -d hud "$root/test/DetailTest.java"
+    if ($LASTEXITCODE) { throw 'Combat detail test compilation failed' }
+    Invoke-TestJava -cp "$work/hud;$fr" com.genir.renderer.overrides.DetailTest
     foreach ($suite in 'bar','mip','normals','receipts') {
         $cp="$work/$suite;$fr;$game/*"
         $sources=(Get-ChildItem "$root/test/common/*.java","$root/test/$suite/*.java").FullName
@@ -44,6 +47,8 @@ try {
         & "$JavaHome/bin/javac.exe" --release 17 -proc:none -cp $cp -d quads "$root/test/QuadTest.java"
         if ($LASTEXITCODE) { throw 'Quad test compilation failed' }
         Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' -cp $cp com.genir.renderer.bridge.context.QuadTest
+        Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' '-Dfr.gpu.cull=true' -cp $cp com.genir.renderer.bridge.context.QuadTest
+        Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' '-Dfr.gpu.cull=true' '-Dfr.gpu.stats=true' '-Dfr.atlas=true' '-Dfr.atlas.pageSize=64' '-Dfr.atlas.cache=cache' -cp $cp com.genir.renderer.bridge.context.QuadTest
         Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' '-Dfr.gpu.stats=true' '-Dfr.atlas=true' '-Dfr.atlas.pageSize=64' '-Dfr.atlas.cache=cache' -cp $cp com.genir.renderer.bridge.context.QuadTest
     }
 } finally {

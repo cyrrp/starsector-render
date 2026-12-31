@@ -1,3 +1,10 @@
+v1.2.0-rc.3 · experimental fork
+
+- Batched short sprite runs and compatible primitive draws. Added GPU bounds checks and opt-in CPU culling before instance upload.
+- Added ULTRA, PERFORMANCE and CUSTOM detail settings, lifetime-stable particle visibility and gradual changes to fighter glows.
+- Added a bottom-right hardware HUD with separate campaign and combat visibility. Settings work standalone through JVM options or through the optional xCORE LunaLib menu.
+- Added windowed carrier [results](tools/benchmark/README.md), movement checks and a separate paused sample.
+
 v1.2.0-rc.2 · experimental fork
 
 - Added opt-in dynamic texture atlas packing, instanced array sampling and a persistent page cache.

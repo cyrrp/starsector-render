@@ -11,6 +11,7 @@ def read_run(folder, warmup=10):
     text = (folder / "stdout.log").read_text(encoding="utf-8", errors="replace")
     if "FRBENCH complete" not in text:
         raise ValueError(f"{folder.name} has not completed")
+    pauses = [(int(a), int(b)) for a, b in re.findall(r"^FRBENCH suspended (\d+) (\d+)", text, re.M)]
     with (folder / "cpu.csv").open() as f:
         cpu = list(csv.DictReader(f))
     lines = [row for row in text.splitlines() if row.startswith("dp,timeNs,") or re.match(r"^\d+,\d{9,},", row)]
@@ -34,8 +35,12 @@ def read_run(folder, warmup=10):
         samples = [s for s in cpu if t0 <= int(s["timeNs"]) <= t1]
         if len(samples)<2 or any(int(s["renderNs"]) < 0 for s in samples):
             raise ValueError("Missing render thread")
+        spans = [(a, b) for a, b in zip(samples, samples[1:])
+                 if not any(int(a["timeNs"]) < stop and int(b["timeNs"]) > start for start, stop in pauses)]
+        if not spans:
+            raise ValueError("Missing active CPU samples")
         def diff(name):
-            return int(samples[-1][name]) - int(samples[0][name])
+            return sum(int(b[name]) - int(a[name]) for a, b in spans)
         mean = statistics.mean(durations)
         fighters = statistics.mean(int(row["fighters"]) for row in frames)
         yield dict(run=folder.name, dp=dp, frames=len(frames), fighters=round(fighters,1),

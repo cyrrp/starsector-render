@@ -222,8 +222,17 @@ public class Executor {
             try {
                 // logCommand(context, args, i * Frame.ARGS_NUM, commands[i]);
                 command = commands[i];
+                if (QuadInstances.PRIMITIVES && context.isMain &&
+                        com.genir.renderer.bridge.commands.GL11.startsDraw(commands[i])) {
+                    int next = com.genir.renderer.bridge.commands.GL11.batch(context, commands, args, i, frame.getCommandsSize());
+                    if (next > i) {
+                        i = next - 1;
+                        continue;
+                    }
+                }
                 if (QuadInstances.SPRITES && command instanceof com.genir.renderer.overrides.render.Sprite.Sprite$render sprite) {
                     int count = quads.sprites(context, sprite, commands, i, frame.getCommandsSize());
+                    if (count == 0) count = quads.shortSprites(context, sprite, commands, i, frame.getCommandsSize());
                     if (count > 0) {
                         i += count - 1;
                         continue;

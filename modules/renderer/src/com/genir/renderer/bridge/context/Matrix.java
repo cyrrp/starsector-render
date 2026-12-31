@@ -62,6 +62,9 @@ public class Matrix {
         m33 = x * m30 + y * m31 + z * m32 + m33;
     }
 
+    // Matrix stack slots are reused. Reuse the exact rotation for repeated ship and HUD parts.
+    private float lastAngle = Float.NaN, lastCos, lastSin;
+
     public void glRotatef(float angle, float x, float y, float z) {
         // k = (1-c)
         // xxk+1c xyk-zs xzk+ys 0
@@ -69,9 +72,13 @@ public class Matrix {
         // xzk-ys yzk+xs zzk+1c 0
         // 0      0      0      1
 
-        float a = angle * (float) (Math.PI / 180);
-        float c = (float) cos(a);
-        float s = (float) Math.sin(a);
+        if (angle != lastAngle) {
+            float a = angle * (float) (Math.PI / 180);
+            lastCos = (float) cos(a);
+            lastSin = (float) Math.sin(a);
+            lastAngle = angle;
+        }
+        float c = lastCos, s = lastSin;
 
         if (x == 0f && y == 0f && z == 1f) {
             // 2D fast path.

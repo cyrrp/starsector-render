@@ -82,6 +82,20 @@ public class MatrixManager {
         return identity;
     }
 
+    boolean localModelView() { return cpuMode && matrixMode == GL11.GL_MODELVIEW; }
+
+    // Sprites switch to GPU modelview for submission. Particle coordinates use
+    // the current GL modelview, which is identity during CPU transformation.
+    boolean clipTransform(Matrix out, boolean sprite) {
+        Matrix p = projection.getMatrix();
+        if (!sprite && cpuMode) out.set(p);
+        else {
+            out.set(modelView.getMatrix());
+            out.mul(p); // Matrix.mul left-multiplies by its argument.
+        }
+        return out.m30 == 0 && out.m31 == 0 && out.m33 == 1;
+    }
+
     //
     // GL calls.
     //

@@ -10,6 +10,35 @@ final class PerformanceHud {
     private static final Pattern COUNTER = Pattern.compile("\\((\\d+)\\)\\\\");
     private static volatile String cpu = "CPU  --", gpu = "GPU  --";
     private String previous = "", previousCpu = "", previousGpu = "", panel;
+    private static boolean reported;
+    private static boolean positioned;
+
+    static boolean hardware() {
+        return Boolean.parseBoolean(System.getProperty("fr.hud.menu.hardware", System.getProperty("fr.hud", "false")));
+    }
+
+    static boolean visible(boolean campaign, boolean combat) {
+        if (campaign) return Boolean.parseBoolean(System.getProperty("fr.hud.menu.campaign",
+                System.getProperty("fr.hud.campaign", hardware() ? "false" : "true")));
+        if (combat) return Boolean.parseBoolean(System.getProperty("fr.hud.menu.combat",
+                System.getProperty("fr.hud.combat", "true")));
+        return true;
+    }
+
+    // Convert clip space back to local text coordinates, including UI scaling.
+    static float align(float scale, float bias, float zoom, float origin, float offset, float extent, boolean right) {
+        if (!(scale > 0 && zoom > 0)) return 0;
+        float low = ((-1 - bias) / scale - origin) / zoom - offset;
+        float high = ((1 - bias) / scale - origin) / zoom - offset - extent;
+        return right ? Math.max(low, high - 18) : Math.max(low, Math.min(high, low + 14));
+    }
+
+    static void placement(float x, float y, float w, float h) {
+        if (!positioned && reported && w > 300) {
+            System.out.println("FR HUD combat position: left=" + x + " bottom=" + y + " width=" + w + " height=" + h);
+            positioned = true;
+        }
+    }
 
     private static class Samplers {
         static {
@@ -23,6 +52,10 @@ final class PerformanceHud {
     String panel(String fps) {
         Samplers.ensureRunning();
         String c = cpu, g = gpu;
+        if (!reported && g.contains("VRAM") && c.contains("%") && Boolean.getBoolean("fr.gpu.stats")) {
+            reported = true;
+            System.out.println("FR HUD live: " + c.chars().filter(ch -> ch == '%').count() + " CPUs, " + g);
+        }
         if (!previous.equals(fps) || previousCpu != c || previousGpu != g) {
             previous = fps;
             previousCpu = c;

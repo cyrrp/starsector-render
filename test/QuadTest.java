@@ -1,6 +1,7 @@
 package com.genir.renderer.bridge.context;
 
 import com.genir.renderer.bridge.pool.Pool;
+import com.genir.renderer.bridge.interfaces.GLCommand;
 import com.genir.renderer.overrides.loading.textures.TextureData;
 import com.genir.renderer.overrides.GameState;
 import java.nio.file.*;
@@ -37,6 +38,38 @@ public class QuadTest {
         }
         System.out.println(name + " lit=" + lit + " differing pixels=" + different);
         check(lit > 64 && different <= 3, name);
+    }
+
+    // Move rotated sprites and off-centre pivots in and out through all four
+    // edges. Compare coverage with ordinary draws at every camera position.
+    private static void edges(Context ctx, QuadInstances gpu, Sprite$render[] sprites) {
+        long before = gpu.culledSprites;
+        int covered = 0;
+        for (int step = 0; step < 81; step++) {
+            float offset = step * 4 - 104;
+            for (int i = 0; i < sprites.length; i++) {
+                var q = sprites[i];
+                q.spriteX = i % 2 == 0 ? offset : 10 + 10*i;
+                q.spriteY = i % 2 == 0 ? 10 + 10*i : W - offset;
+                q.angle = 17*i + 3*step;
+                q.centerX = i % 3 == 0 ? 38 : -1;
+                q.centerY = i % 3 == 0 ? 16 : -1;
+            }
+            glClear(GL_COLOR_BUFFER_BIT);
+            for (var q : sprites) q.run(ctx,null,0);
+            var ref = pixels();
+            glClear(GL_COLOR_BUFFER_BIT);
+            check(gpu.sprites(ctx,sprites[0],sprites,0,sprites.length)==sprites.length, "edge batch");
+            var actual = pixels();
+            for (int i=0; i<ref.capacity(); i+=4) {
+                boolean expected = (ref.get(i) | ref.get(i+1) | ref.get(i+2)) != 0;
+                if (expected) covered++;
+                boolean lit = (actual.get(i) | actual.get(i+1) | actual.get(i+2)) != 0;
+                if (expected != lit) throw new AssertionError("edge coverage at step "+step+" pixel "+i/4);
+            }
+        }
+        check(covered>0 && gpu.culledSprites>before, "expected both visible and culled sprites");
+        System.out.println("PASS 81 moving edge frames, covered pixels=" + covered + ", culled=" + (gpu.culledSprites-before));
     }
 
     private static AtlasCache.Image sample(int kind, int value) {
@@ -85,9 +118,6 @@ public class QuadTest {
         Display.create();
         try {
             System.out.println(glGetString(GL_RENDERER));
-            glMatrixMode(GL_PROJECTION);
-            glLoadIdentity();
-            glOrtho(0,W,0,W,-1,1);
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
             int texture = glGenTextures();
@@ -98,6 +128,13 @@ public class QuadTest {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
             Context ctx = new Context();
+            // Keep the simulated projection in sync with the reference GL context.
+            glMatrixMode(GL_PROJECTION);
+            ctx.matrixManager.glMatrixMode(GL_PROJECTION);
+            ctx.matrixManager.glLoadIdentity();
+            ctx.matrixManager.glOrtho(0,W,0,W,-1,1);
+            glMatrixMode(GL_MODELVIEW);
+            ctx.matrixManager.glMatrixMode(GL_MODELVIEW);
             QuadInstances gpu = ctx.exec.quads;
             Sprite$render[] q = new Sprite$render[10];
             var pool = new Pool(Sprite$render.class);
@@ -115,13 +152,23 @@ public class QuadTest {
                 s.blendSrc=GL_SRC_ALPHA; s.blendDest=GL_ONE_MINUS_SRC_ALPHA;
             }
             q[5].bind=false;
-            check(QuadInstances.runLength(q[0],q,0,q.length)==5, "binding boundary");
+            check(QuadInstances.runLength(q[0],q,0,q.length)==10, "reuse explicit binding");
+            q[0].bind = false;
+            check(QuadInstances.runLength(q[0],q,0,q.length)==1, "unconfirmed binding");
+            q[0].bind = true;
+            q[5].skipGlow = true;
+            check(QuadInstances.runLength(q[0],q,0,q.length)==5, "detail boundary");
+            q[5].skipGlow = false;
             q[5].bind=true; q[3].textureID++;
             check(QuadInstances.runLength(q[0],q,0,q.length)==3, "texture boundary");
             q[3].textureID--; q[6].blendDest=GL_ONE;
             check(QuadInstances.runLength(q[0],q,0,q.length)==6,"blend boundary");
             q[6].blendDest=GL_ONE_MINUS_SRC_ALPHA;
             check(gpu.sprites(ctx,q[0],q,0,1)==0,"short run");
+            q[1].spriteX = -500;
+            q[2].spriteX = -13; // straddles left edge
+            q[3].spriteX = 500; q[3].centerX = 450; q[3].centerY = 4; q[3].angle = 0;
+            q[9].spriteY = 800; // last binding must survive a rejected instance
             ctx.matrixManager.glTranslatef(4,6,0);
             glClear(GL_COLOR_BUFFER_BIT);
             for (var s:q) s.run(ctx,null,0);
@@ -129,6 +176,13 @@ public class QuadTest {
             glClear(GL_COLOR_BUFFER_BIT);
             check(gpu.sprites(ctx,q[0],q,0,q.length)==q.length,"fallback");
             compare(ref, "sprites");
+            check(gpu.culledSprites == (Boolean.getBoolean("fr.gpu.cull") ? 2 : 0), "sprite clipping");
+            glClear(GL_COLOR_BUFFER_BIT);
+            for (int i=0; i<q.length; i+=3) {
+                int count = Math.min(3, q.length - i);
+                check(gpu.shortSprites(ctx,q[i],q,i,i+count)==count,"small sprite group");
+            }
+            compare(ref, "short sprite batches");
             ctx.matrixManager.glLoadIdentity();
             if (TextureAtlas.ENABLED) {
                 var atlas = ctx.textureManager.atlas;
@@ -156,6 +210,7 @@ public class QuadTest {
                 check(gpu.sprites(ctx,q[0],q,0,q.length)==q.length,"mixed layer batch");
                 compare(ref, "mixed atlas layers");
                 check(glGetInteger(GL_TEXTURE_BINDING_2D)==second && glGetInteger(GL30.GL_TEXTURE_BINDING_2D_ARRAY)==0, "texture restore");
+                if (Boolean.getBoolean("fr.gpu.cull")) edges(ctx, gpu, q);
                 ctx.textureManager.textureModified(second);
                 check(atlas.lookup(second)==null && gpu.sprites(ctx,q[0],q,0,q.length)==0,"modified fallback");
                 glBindTexture(GL_TEXTURE_2D,texture);
@@ -168,6 +223,8 @@ public class QuadTest {
             glColor4f(1,1,1,1);
             for (int i=0; i<64; i++) {
                 int x=8+16*(i%8), y=8+16*(i/8);
+                if (i==0 || i==33 || i==63) x = -500;
+                if (i==8) x = -1;
                 float[] p = {1,1,1,1,0,0,1,1,x,y,90,10,6};
                 System.arraycopy(p,0,snapshot,i*13,13);
                 glBegin(GL_QUADS);
@@ -184,13 +241,62 @@ public class QuadTest {
             glDisable(GL_FOG);
             check(gpu.particles(ctx,snapshot,64,c->{},c->{}),"particle draw");
             compare(ref, "particles");
+            if (Boolean.getBoolean("fr.gpu.cull")) {
+                check(gpu.culledParticles == 3, "particle clipping");
+                int[] sideEffects = {0};
+                for (int i=0; i<64; i++) snapshot[i*13+8] = 500;
+                check(gpu.particles(ctx,snapshot,64,c->sideEffects[0]++,c->sideEffects[0]++), "empty batch");
+                check(gpu.culledParticles==67 && sideEffects[0]==2, "preserve empty batch state");
+                compare(ref, "fully clipped particles");
+                ctx.matrixManager.glTranslatef(-450,0,0);
+                ctx.matrixManager.setCPUMode(false);
+                check(gpu.particles(ctx,snapshot,64,c->{},c->{}), "translated batch");
+                check(gpu.culledParticles==67, "apply GPU modelview before clipping");
+                ctx.matrixManager.setCPUMode(true);
+                ctx.matrixManager.glLoadIdentity();
+            }
             check(glGetInteger(GL20.GL_CURRENT_PROGRAM)==0 && glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING)==0
                     && glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING)==0,"state restore");
+            primitives(ctx);
             gpu.close();
             ctx.textureManager.shutdown();
             ctx.exec.shutdown();
         } finally {
             Display.destroy();
         }
+    }
+
+    private static GLCommand op(String name) throws Exception {
+        var field = com.genir.renderer.bridge.commands.GL11.class.getDeclaredField(name + "Command");
+        field.setAccessible(true);
+        return (GLCommand)field.get(null);
+    }
+
+    private static void primitives(Context ctx) throws Exception {
+        Frame frame = new Frame();
+        GLCommand begin = op("glBegin"), end = op("glEnd"), color = op("glColor4f"), vertex = op("glVertex3f");
+        ctx.attribManager.glDisable(GL_TEXTURE_2D);
+        ctx.matrixManager.glTranslatef(6, 10, 0);
+        for (int x : new int[]{4, 50, 70}) {
+            frame.add(begin,Float.intBitsToFloat(GL_QUADS),0,0,0);
+            frame.add(color,x/100f,.6f,.9f,1);
+            frame.add(vertex,x,4,0,0);
+            frame.add(vertex,x,41,0,0);
+            frame.add(vertex,x+33,41,0,0);
+            frame.add(vertex,x+33,4,0,0);
+            frame.add(end);
+        }
+        int size = frame.getCommandsSize();
+        GLCommand[] commands = frame.getCommands();
+        glClear(GL_COLOR_BUFFER_BIT);
+        for (int i = 0; i < size; i++) commands[i].run(ctx, frame.getArgs(), i * 4);
+        ByteBuffer ref = pixels();
+        glClear(GL_COLOR_BUFFER_BIT);
+        check(com.genir.renderer.bridge.commands.GL11.batch(ctx, commands, frame.getArgs(), 0, size) == size, "primitive merge");
+        compare(ref, "joined quads");
+        check(com.genir.renderer.bridge.commands.GL11.batch(ctx, commands, frame.getArgs(), 0, 13) == 0, "truncated quad");
+        commands[8] = op("glTexCoord4f");
+        check(com.genir.renderer.bridge.commands.GL11.batch(ctx, commands, frame.getArgs(), 0, size) == 0, "UV change");
+        ctx.matrixManager.glLoadIdentity();
     }
 }

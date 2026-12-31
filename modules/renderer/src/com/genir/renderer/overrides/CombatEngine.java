@@ -172,12 +172,16 @@ public class CombatEngine {
             return;
         }
 
+        CombatDetail.begin();
         renderLayer(CombatEngineLayers.BELOW_PLANETS);
         renderLayer(CombatEngineLayers.PLANET_LAYER);
         renderLayer(CombatEngineLayers.ABOVE_PLANETS);
         renderLayer(CombatEngineLayers.CLOUD_LAYER);
-        renderLayer("GlowyContrailParticles"); // Contrail particles render before BELOW_PLANETS in vanilla.
-        renderLayer("SmokyContrailParticles");
+        CombatDetail.particles(true);
+        try {
+            renderLayer("GlowyContrailParticles");
+            renderLayer("SmokyContrailParticles");
+        } finally { CombatDetail.particles(false); }
         renderLayer(CombatEngineLayers.BELOW_SHIPS_LAYER);
         renderLayer(CombatEngineLayers.UNDER_SHIPS_LAYER);
         renderLayer(CombatEngineLayers.ASTEROIDS_LAYER);
@@ -189,20 +193,27 @@ public class CombatEngine {
         renderLayer(CombatEngineLayers.PHASED_SHIPS_LAYER);
         renderLayer(CombatEngineLayers.STATION_WEAPONS_LAYER);
         renderLayer(CombatEngineLayers.CONTRAILS_LAYER);
-        renderLayer(CombatEngineLayers.FIGHTERS_LAYER);
+        CombatDetail.fighterLayer(true);
+        try { renderLayer(CombatEngineLayers.FIGHTERS_LAYER); }
+        finally { CombatDetail.fighterLayer(false); }
         renderLayer(CombatEngineLayers.BELOW_INDICATORS_LAYER);
         renderLayer(CombatEngineLayers.FF_INDICATORS_LAYER);
         renderLayer(CombatEngineLayers.ABOVE_SHIPS_LAYER);
         renderLayer(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);
-        renderLayer("DebrisSystem");
+        CombatDetail.debrisLayer(true);
+        try { renderLayer("DebrisSystem"); }
+        finally { CombatDetail.debrisLayer(false); }
         renderLayer("ExplosionSystem");
-        renderLayer("SmoothParticles");
-        renderLayer("NebulaParticles");
-        renderLayer("NebulaSmoothParticles");
-        renderLayer("SwirlyNebulaParticles");
-        renderLayer("ExplosionParticles");
-        renderLayer("SmokeParticles");
-        renderLayer("NebulaSmokeParticles");
+        CombatDetail.particles(true);
+        try {
+            renderLayer("SmoothParticles");
+            renderLayer("NebulaParticles");
+            renderLayer("NebulaSmoothParticles");
+            renderLayer("SwirlyNebulaParticles");
+            renderLayer("ExplosionParticles");
+            renderLayer("SmokeParticles");
+            renderLayer("NebulaSmokeParticles");
+        } finally { CombatDetail.particles(false); }
         renderLayer("HitParticles");
         renderLayer("NegativeParticles");
         renderLayer("NegativeNebulaParticles");

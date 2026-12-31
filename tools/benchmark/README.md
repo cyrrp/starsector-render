@@ -1,6 +1,22 @@
 # Windowed carrier benchmark
 
-## Results
+## Combat preview with the hardware HUD
+
+Windows, Starsector 0.98.5a-RC10, Mikohime Java 28, i7-8700, RTX 3090, 1600 × 900 window. Both runs used FR v1.2.0-rc.3, the xCORE combat preview with adaptive CPU and CUDA, LunaLib 2.1.0, LazyLib 3.0 and the benchmark mission. The bottom-right HUD displayed 12 logical processors, GPU and VRAM. All three atlas pages were warm.
+
+| Combined DP | ULTRA FPS | PERFORMANCE FPS | p95 ms ULTRA / PERFORMANCE | Worst ms ULTRA / PERFORMANCE | Frames over 200 ms ULTRA / PERFORMANCE |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,200 | 12.35 | 13.18 | 135 / 119 | 257 / 210 | 1 / 1 |
+| 1,600 | 7.88 | 13.67 | 454 / 99 | 792 / 162 | 36 / 0 |
+| 2,000 | 5.59 | 12.17 | 576 / 101 | 1,287 / 155 | 37 / 0 |
+
+One live run per preset. Both started large battles at 12 threads. PERFORMANCE kept 12 and ULTRA chose 6 after the first tuning window. ULTRA had periods of low CPU time on both main and render threads during the longest stalls. The samples cannot identify what they were waiting for. Different AI budgets, fighter counts and battle progress prevent attributing the gap to presets alone. The last PERFORMANCE motion sample recorded movement for all 200 carriers and 1,011 surviving tracked fighters. The separate paused combat sample measured 19.75 FPS for five seconds with PERFORMANCE. The ULTRA pause sample timed out.
+
+At 2,000 DP PERFORMANCE used about 74.5 ms of main-thread and 65.3 ms of FR render-thread CPU time per frame. The threads overlap. Each exceeds the 38.5 ms budget for 26 FPS. GPU execution time was not measured.
+
+These runs predate opt-in CPU culling, lifetime-stable particle and debris selection and smoother fighter glow transitions. The PERFORMANCE run also predates the separate campaign and combat counter switches. The [raw summaries](results.csv) use the run names `finalPerformance` and `finalUltra`.
+
+## Earlier renderer comparison
 
 Windows, Starsector 0.98.5a-RC10, Mikohime Java 28, xCORE 2.3.0 with adaptive CPU tuning and CUDA active, Core i7-8700 and RTX 3090. The only enabled mods were xCORE and the test mission. The game ran at 1600 × 900 in a window with sound disabled.
 
@@ -58,9 +74,23 @@ $options = @('-Dfr.gpu=true','-Dfr.gpu.stats=true','-Dfr.atlas=true')
 python tools/benchmark/report.py work/bench/baseline work/bench/atlas1
 ```
 
+For the preset comparison, set `$xcore` to the built xCORE preview folder. Install LunaLib and LazyLib. Run the mission once per command and wait for each game to close. The test copies the mods into isolated profiles. It excludes pauses and the command map from live samples.
+
+```powershell
+$cache = (Join-Path $PWD 'work/bench/atlas-cache').Replace('\','/')
+$options = @('-Dfr.gpu=true','-Dfr.gpu.stats=true','-Dfr.atlas=true','-Dfr.hud=true','-Dfr.bench.pause=true', ('"-Dfr.atlas.cache=' + $cache + '"'))
+./tools/benchmark/run.ps1 -Game $game -Run finalPerformance -Agent out/starsector-core/fr.jar -XCore $xcore -Preset PERFORMANCE -Options $options
+./tools/benchmark/run.ps1 -Game $game -Run finalUltra -Agent out/starsector-core/fr.jar -XCore $xcore -Preset ULTRA -Options $options
+python tools/benchmark/report.py work/bench/finalPerformance work/bench/finalUltra
+```
+
 Use fresh names for repeated runs. Pass `-DP 2000` for a single size or `-DP '810,1200,1600,2000'` to include the 81-carrier case. Add `-Dxcore.threads=0` to the options to fix the combat thread count at all available processors. To reproduce the modified starting count, the isolated test set the initial `chosen` value in xCORE 2.3.0's `Tuner` constructor to `processors` and kept the rest of the tuning schedule intact. The script prepares per-run paths under `work/bench` and copies xCORE there, including its saved performance profile. It skips AFAP and leaves the installed FR JAR unchanged.
 
 Each side starts with a Condor. The plugin adds carriers to reach the requested combined deployment points. Each Condor costs 10 DP and carries two Broadsword wings of three fighters. Carrier hull damage is disabled to keep fleet counts stable. The camera shows 8,000 world units across, with the centre of the battle revealed. Each stage lasts 45 seconds of wall time. The report excludes its first 10 seconds. Frame intervals come from the combat plugin's advance callbacks. The meter samples main and FR render thread CPU time every 250 ms. CPU milliseconds per frame are estimated from sampled CPU utilisation and mean frame duration. They do not measure GPU execution time.
+
+## Edge coverage
+
+The Windows OpenGL test compares ordinary draws with instanced atlas draws and CPU clipping enabled. Ten rotating sprites cross all four viewport edges over 81 frames, including off-centre pivots. On the RTX 3090 all frames matched reference coverage, with 120,805 lit pixel samples and 320 of 810 instances rejected before upload. This synthetic check does not measure combat performance or cover every mod shader.
 
 ## Rendering scope
 
@@ -71,8 +101,9 @@ The vertex shader generates four corners per instance and applies rotation and t
 | `-Dfr.gpu=true` | Enable the experiment. Off by default. |
 | `-Dfr.atlas=true` | Use a cached texture array with instancing. See [atlas settings](../../README.md#atlas-settings). |
 | `-Dfr.gpu.stats=true` | Print cumulative counts to standard output. |
-| `-Dfr.gpu.minSprites=8` | Minimum consecutive sprite count. |
-| `-Dfr.gpu.minParticles=64` | Minimum particle batch size. |
+| `-Dfr.gpu.minSprites=4` | Minimum consecutive sprite count for single-texture instancing. |
+| `-Dfr.gpu.minParticles=16` | Minimum particle batch size. |
+| `-Dfr.gpu.cull=true` | Skip fully off-screen instances before upload. Disabled by default. |
 | `-Dfr.gpu.noSprites=true` | Keep original sprite draws. |
 | `-Dfr.gpu.noParticles=true` | Keep original particle draws. |
 

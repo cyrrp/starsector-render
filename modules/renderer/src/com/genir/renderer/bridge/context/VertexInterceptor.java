@@ -164,7 +164,20 @@ public class VertexInterceptor {
         float xt = x * m.m00 + y * m.m01 + z * m.m02 + m.m03;
         float yt = x * m.m10 + y * m.m11 + z * m.m12 + m.m13;
         float zt = x * m.m20 + y * m.m21 + z * m.m22 + m.m23;
+        emit(xt, yt, zt, m);
+    }
 
+    // Used only for position/colour/UV runs with the modelview loaded on the GPU.
+    public void gpuVertex(float x, float y, float z) {
+        emit(x, y, z, null);
+    }
+
+    void corner(Matrix m, float x, float y, float s, float t) {
+        glTexCoord4f(s, t, 0, 1);
+        emit(x*m.m00 + y*m.m01 + m.m03, x*m.m10 + y*m.m11 + m.m13, x*m.m20 + y*m.m21 + m.m23, m);
+    }
+
+    private void emit(float xt, float yt, float zt, Matrix m) {
         // Prepare vertex scratchpad.
         int offset = cachedVertices * STRIDE;
         resizeVertexScratchpad(cachedVertices + 1);
@@ -190,7 +203,7 @@ public class VertexInterceptor {
         vertexScratchpad[offset + 11] = texS1;
         vertexScratchpad[offset + 12] = texT1;
 
-        if ((expectedArrayFlags & NORMAL_FLAG) != 0) {
+        if (m != null && (expectedArrayFlags & NORMAL_FLAG) != 0) {
             // Transform normals.
             // Assume model view is just rotations and translations, no shear or scale.
             // Otherwise, the upper left 3x3 part of transformation matrix would have

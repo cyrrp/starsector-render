@@ -11,6 +11,12 @@ public final class Carriers extends BaseEveryFrameCombatPlugin {
     private CombatEngineAPI engine;
     private int ticks;
     private long start, previous;
+    private boolean suspended;
+    private long pauseStart, pauseFirst;
+    private int pausedFrames;
+    private final IdentityHashMap<ShipAPI, Vector2f> positions = new IdentityHashMap<>();
+    private float simulated;
+    private int sample;
     private int phase;
     private int[] sizes;
     private final Vector2f center = new Vector2f();
@@ -59,15 +65,56 @@ public final class Carriers extends BaseEveryFrameCombatPlugin {
         }
         System.out.println("FRBENCH dp=" + dp + " carriers=" + carriers.size() + " wings=" + wings + " state=" + Global.getCurrentState());
         if (dp != sizes[phase] || wings != 2 * total) throw new IllegalStateException("Unexpected fleet composition");
+        positions.clear();
+        simulated = 0;
+        sample = 0;
         start = previous = System.nanoTime();
     }
 
+    private void motion() {
+        int[] seen = new int[2], moving = new int[2], ai = new int[2];
+        float[] distance = new float[2];
+        for (ShipAPI ship : engine.getShips()) {
+            if (!ship.isAlive()) continue;
+            int group = ship.isFighter() ? 1 : 0;
+            if (group == 0 && !carriers.contains(ship)) continue;
+            Vector2f here = ship.getLocation();
+            Vector2f last = positions.put(ship, new Vector2f(here));
+            if (last == null) continue;
+            seen[group]++;
+            if (ship.getShipAI() != null) ai[group]++;
+            float d = (float)Math.hypot(here.x - last.x, here.y - last.y);
+            if (d > 1) moving[group]++;
+            distance[group] += d;
+        }
+        if (seen[0] > 0) System.out.printf(Locale.ROOT,
+                "FRBENCH motion dp=%d sim=%.2fs carriers=%d/%d mean=%.1f AI=%d fighters=%d/%d mean=%.1f AI=%d%n",
+                sizes[phase], simulated, moving[0], seen[0], distance[0] / seen[0], ai[0],
+                moving[1], seen[1], distance[1] / Math.max(1, seen[1]), ai[1]);
+    }
+
     public void advance(float dt, List<InputEventAPI> events) {
-        if (dest == null || Global.getCurrentState() != GameState.COMBAT || engine.isPaused()) return;
+        if (pauseStart != 0) return;
+        if (dest == null || Global.getCurrentState() != GameState.COMBAT) return;
+        if (engine.isPaused() || engine.getCombatUI() != null && engine.getCombatUI().isShowingCommandUI()) {
+            suspended = ticks > 0;
+            return;
+        }
+        if (suspended) {
+            // Count only active combat. Retain genuine long frames even if they take several seconds.
+            long resumed = System.nanoTime();
+            System.out.println("FRBENCH suspended " + previous + " " + resumed);
+            start += resumed - previous;
+            previous = resumed;
+            suspended = false;
+            return;
+        }
         if (ticks == 0 && engine.getShips().stream().filter(s -> s.getHullSpec().getHullId().equals("condor")).count() < 2) return;
         ticks++;
         try {
             if (ticks == 1) setup();
+            simulated += dt;
+            if (simulated >= sample) { motion(); sample += 2; }
             var view = engine.getViewport();
             view.setExternalControl(true);
             view.set(-4000f, -2250f, 8000f, 4500f);
@@ -94,11 +141,34 @@ public final class Carriers extends BaseEveryFrameCombatPlugin {
                     return;
                 }
                 System.out.println("FRBENCH complete");
+                if (Boolean.getBoolean("fr.bench.pause")) {
+                    pauseStart = System.nanoTime();
+                    System.setProperty("fr.bench.paused", Long.toString(pauseStart));
+                    engine.setPaused(true);
+                    return;
+                }
                 System.exit(0);
             }
         } catch (Throwable e) {
             e.printStackTrace();
             System.exit(2);
+        }
+    }
+
+    @Override public void renderInUICoords(ViewportAPI viewport) {
+        if (pauseStart == 0) return;
+        if (!engine.isPaused() || engine.getCombatUI().isShowingCommandUI()) {
+            System.out.println("FRBENCH pause sample interrupted");
+            System.exit(0);
+        }
+        long now = System.nanoTime();
+        if (now - pauseStart < 1_000_000_000L) return;
+        if (pauseFirst == 0) { pauseFirst = now; return; }
+        pausedFrames++;
+        if (now - pauseFirst >= 5_000_000_000L) {
+            System.out.printf(Locale.ROOT, "FRBENCH paused frames=%d fps=%.2f%n", pausedFrames,
+                    pausedFrames * 1e9 / (now - pauseFirst));
+            System.exit(0);
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.genir.renderer.overrides.render;
 
+import com.genir.renderer.overrides.CombatDetail;
+
 import com.fs.graphics.TextureHandler;
 import com.genir.renderer.bridge.context.Context;
 import com.genir.renderer.bridge.context.ContextManager;
@@ -131,6 +133,12 @@ public class Sprite {
         command.blendDest = blendDest;
         command.bind = bind;
         command.texClamp = texClamp;
+        command.skipGlow = false;
+        if (CombatDetail.smallEffects && blendSrc == GL11.GL_SRC_ALPHA && blendDest == GL11.GL_ONE && !texClamp) {
+            float scale = CombatDetail.glowAlpha(command.quadWidth, command.quadHeight);
+            command.skipGlow = scale == 0;
+            if (!command.skipGlow) command.a *= scale;
+        }
 
         runCommand(command);
     }
@@ -202,11 +210,23 @@ public class Sprite {
         public int blendDest;
         public boolean bind;
         public boolean texClamp;
+        public boolean skipGlow;
 
         @Override
         public void run(Context context, float[] args, int argsOffset) {
             if (bind) {
                 org.lwjgl.opengl.GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureID);
+            }
+
+            if (skipGlow) {
+                context.attribManager.glEnable(GL11.GL_TEXTURE_2D);
+                context.attribManager.glDisable(GL11.GL_BLEND);
+                context.attribManager.glBlendFunc(blendSrc, blendDest);
+                context.drawManager.glColor4f(r,g,b,a);
+                context.vertexInterceptor.glColor4f(r,g,b,a);
+                context.vertexInterceptor.glTexCoord4f(texX + texWidth, texY, 0, 1);
+                spritePool.put(this);
+                return;
             }
 
             if (texClamp) {

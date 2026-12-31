@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL11;
 import java.awt.*;
 
 public class FontRendererImpl {
-    private static final boolean HUD = Boolean.getBoolean("fr.hud") && System.getProperty("os.name", "").startsWith("Windows");
+    private static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
     private PerformanceHud hud;
     private final GeometryBuilder builder = new GeometryBuilder();
     private final Cache cache = new Cache();
@@ -80,7 +80,13 @@ public class FontRendererImpl {
             key.highlightAlpha = 0;
         }
 
-        boolean meter = HUD && text.startsWith("FPS:") && text.contains(", Idle:");
+        boolean meter = false;
+        if (text.startsWith("FPS:") && text.contains(", Idle:")) {
+            var state = com.fs.starfarer.api.Global.getSettings() == null ? null : com.fs.starfarer.api.Global.getCurrentState();
+            if (!PerformanceHud.visible(state == com.fs.starfarer.api.GameState.CAMPAIGN,
+                    state == com.fs.starfarer.api.GameState.COMBAT)) return;
+            meter = WINDOWS && PerformanceHud.hardware();
+        }
         if (meter) {
             if (hud == null) hud = new PerformanceHud();
             key.text = hud.panel(text);
@@ -103,12 +109,19 @@ public class FontRendererImpl {
         TextGeometry geometry = entry.geometry;
 
         model.set(context.matrixTracker.getModelView());
-        // Combat places the counter at the bottom. Keep the extra lines above the edge.
+        // Anchor the combat block to the viewport instead of the original centred FPS label.
         if (meter && model.m13 < geometry.quadHeight() + params.textSize) {
             com.genir.renderer.bridge.commands.GL11.glPushMatrix();
             try {
-                float x = model.m03 > geometry.quadWidth() / 2 ? -geometry.quadWidth() / 2 + 50 : 0;
-                com.genir.renderer.bridge.commands.GL11.glTranslatef(x, geometry.quadHeight() - params.textSize + 3, 0);
+                Matrix projection = context.matrixTracker.getProjection();
+                float x = PerformanceHud.align(projection.m00, projection.m03, model.m00, model.m03,
+                        geometry.quadX(), geometry.quadWidth(), true);
+                float y = PerformanceHud.align(projection.m11, projection.m13, model.m11, model.m13,
+                        geometry.quadY(), geometry.quadHeight(), false);
+                PerformanceHud.placement(model.m03 + (x + geometry.quadX()) * model.m00,
+                        model.m13 + (y + geometry.quadY()) * model.m11, geometry.quadWidth() * model.m00,
+                        geometry.quadHeight() * model.m11);
+                com.genir.renderer.bridge.commands.GL11.glTranslatef(x, y, 0);
                 draw(entry);
             } finally {
                 com.genir.renderer.bridge.commands.GL11.glPopMatrix();
