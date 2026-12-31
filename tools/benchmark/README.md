@@ -28,6 +28,18 @@ The first 299 intervals averaged 16.3 FPS starting at six and 16.4 starting at t
 
 In that fixed-thread recording, 43% of xCORE AI worker samples on the recurring frames included `AttackAIModule` compared with 16% on other frames. The main thread spent much of the fight updating the simulation and preparing draw calls. The sample distribution points to attack AI as a profiling target. It cannot establish a single cause for the remaining stalls.
 
+## What reaching 26 FPS would require
+
+The frame budget at 26 FPS is 38.46 ms. The two threads overlap. Each must fit the budget, and waits or imbalanced work can raise frame times further.
+
+| Combined DP | Main CPU ms/frame | FR CPU ms/frame | Minimum reduction on main / FR |
+| ---: | ---: | ---: | ---: |
+| 1,200 | 68.41 | 50.73 | 44% / 24% |
+| 1,600 | 71.57 | 58.65 | 46% / 34% |
+| 2,000 | 90.05 | 73.65 | 57% / 48% |
+
+At 1,200 DP, 44% of the main thread's post-warm-up execution and native samples were in simulation outside ship AI, 24% in the AI pass and 25% in combat rendering. Remaining simulation work included entity removal and ship updates. FR still spent time submitting individual draws from the vertex interceptor and the regular sprite path. The recording sampled CPU activity only. Measuring time on the GPU requires a separate experiment.
+
 ## Reproduce on Windows
 
 Use PowerShell 7 with a full Java 28 JDK in `JAVA_HOME`. Set `$game` to the Starsector directory. The benchmark expects Mikohime with stock FR enabled and xCORE 2.3.0 installed. The Windows tests use a temporary hard link to the game JAR and need the same volume. The agent itself targets Java 17 bytecode like upstream.
