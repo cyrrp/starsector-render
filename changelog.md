@@ -1,3 +1,7 @@
+Unreleased
+
+- Fixed Linux shutdown so the renderer releases instanced quad buffers, vertex arrays and shaders before closing the display.
+
 v1.2.0-rc.3 · experimental fork
 
 - Included Windows and Linux agents with their launchers. The portable build now retains the new batching methods.

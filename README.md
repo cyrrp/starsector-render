@@ -92,7 +92,7 @@ On Windows, use PowerShell 7, a JDK and the installed game's `starsector-core` d
 
 The Windows agent is `out/starsector-core/fr.jar`. Use it with `fr.version.txt` from the repository root for the [preview installation](#windows-preview-installation). A GitHub source ZIP does not contain a compiled FR agent.
 
-Use a full Git clone on Linux with JDK 17, Bash, GNU coreutils, patch and Python 3. The build reads three files from the history of this repository. For the game classpath, pass the directory containing `starfarer.api.jar`, `fs.common_obf.jar`, `lwjgl.jar` and the other 0.98.5a-RC10 JARs.
+Use a full Git clone on Linux with JDK 17, Bash, GNU coreutils, patch and Python 3. The Linux build reads earlier versions of `GL32.java` and `VertexInterceptor.java` from Git history. Both agents use the current `Context.java` to release GPU resources before closing the display. For the game classpath, pass the directory containing `starfarer.api.jar`, `fs.common_obf.jar`, `lwjgl.jar` and the other 0.98.5a-RC10 JARs.
 
 ```sh
 git clone --branch main https://github.com/mordzerat/starsector-render.git

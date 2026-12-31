@@ -267,11 +267,10 @@ public class QuadTest {
             check(glGetInteger(GL20.GL_CURRENT_PROGRAM)==0 && glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING)==0
                     && glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING)==0,"state restore");
             primitives(ctx);
-            gpu.close();
-            ctx.textureManager.shutdown();
-            ctx.exec.shutdown();
+            ctx.destroy();
+            check(!Display.isCreated(), "context shutdown");
         } finally {
-            Display.destroy();
+            if (Display.isCreated()) Display.destroy();
         }
     }
 

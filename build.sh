@@ -18,10 +18,9 @@ for platform in starsector-core linux; do
         renderer="$work/renderer"
         cp -R modules/renderer/src "$renderer"
         portable=0b8018208be80761d792fff7ccf38f3c09e852b5
-        for file in commands/GL32 context/Context; do
-            path="com/genir/renderer/bridge/$file.java"
-            git show "$portable:modules/renderer/src/$path" > "$renderer/$path"
-        done
+        # Keep the current Context.java so both agents close quads before display teardown.
+        path=com/genir/renderer/bridge/commands/GL32.java
+        git show "$portable:modules/renderer/src/$path" > "$renderer/$path"
         # Keep the current batching methods while removing the Windows-only
         # client-array assertions. Fail the build on conflicting source changes.
         path=com/genir/renderer/bridge/context/VertexInterceptor.java
