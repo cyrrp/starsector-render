@@ -4,6 +4,19 @@ This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/sta
 
 Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features. Omit the second option for instancing alone. Remove both to return to the original renderer. The experiment needs OpenGL 3.3 compatibility support. It works independently of xCORE's optional CUDA calculations and requires no Prepatcher.
 
+## Tested versions
+
+**FR 1.2.0-rc.3** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. The Windows test used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships. The Linux build and fullscreen mode have not been validated for these changes.
+
+| Optional component | Role in testing |
+| --- | --- |
+| [Mikohime 1.1.0](https://github.com/GaiusCassiusL/Starsector_Mikohime-Unofficial-Java28-Configurator/releases/tag/v1.1.0) and [Temurin 28+29 EA](https://github.com/adoptium/temurin28-binaries/releases/tag/jdk-28%2B29-ea-beta) | Windows launcher and JVM. FR still targets Java 17 bytecode. |
+| [xCORE 2.4.0-rc.1](https://github.com/mordzerat/xCORE) | Combat CPU work and optional integration with the settings menu. xCORE requires Java 28. FR rendering uses OpenGL independently of CUDA. |
+| [LunaLib 2.1.0](https://github.com/Lukas22041/LunaLib/releases/tag/2.1.0) and [LazyLib 3.0](https://github.com/LazyWizard/lazylib/releases/tag/3.0) | With xCORE, configure the presets and HUD in **Mod Settings → xCORE**. Without these mods use the JVM options below. |
+| [VRAM Optimizer 1.0.51](https://github.com/DeCEll-1/VramOptimizer/releases/tag/v1.0.51), [PatchLib 1.1.2](https://github.com/Lukas22041/PatchLib/releases/tag/1.1.2) and [GraphicsLib 1.12.4](https://fractalsoftworks.com/forum/index.php?topic=10982.0) | Present in the [37-mod startup check](https://github.com/mordzerat/xCORE/blob/main/docs/MODS.md). The [carrier runs](tools/benchmark/README.md) used a smaller test profile. |
+
+[AFAP 0.5.1](https://github.com/cyrrp/AFAP/releases/tag/v0.5.1) caches startup separately from the FR atlas. Keep its agent after FR. FR plans pages during loading and waits until the first normal frame to upload the texture array. This keeps the array out of AFAP's startup snapshot. Leave sound enabled for snapshot capture.
+
 With instancing, `-Dfr.gpu.cull=true` optionally skips fully off-screen instances before upload. The test accounts for rotation and off-centre pivots, keeps edge intersections and falls back to the shader for perspective. It leaves texture coordinates and draw order intact. It is off by default. Its performance impact in combat is unmeasured.
 
 ## Atlas settings
@@ -68,6 +81,14 @@ Keep the GraphicsLib cache when upgrading. Changing the FR version can trigger a
 When combining the agents, keep Fast Rendering first, [AFAP](https://github.com/cyrrp/AFAP) second and StarsectorPrepatcher last. An existing FR resource cache agent stays before Fast Rendering.
 
 ## Building the fork
+
+On Windows, use PowerShell 7, a JDK and the installed game's `starsector-core` directory. The preview was built with JDK 28. Set `JAVA_HOME` to that JDK and `STARSECTOR_HOME` to the game directory.
+
+```powershell
+./tools/build-windows.ps1 -Core "$env:STARSECTOR_HOME/starsector-core"
+```
+
+The Windows agent is `out/starsector-core/fr.jar`. Use it with `fr.version.txt` from the repository root for the [preview installation](#windows-preview-installation). A GitHub source ZIP does not contain a compiled FR agent.
 
 Use a full Git clone on Linux with JDK 17, Bash, GNU coreutils, patch and Python 3. The build reads three files from the history of this repository. For the game classpath, pass the directory containing `starfarer.api.jar`, `fs.common_obf.jar`, `lwjgl.jar` and the other 0.98.5a-RC10 JARs.
 

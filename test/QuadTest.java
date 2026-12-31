@@ -197,6 +197,15 @@ public class QuadTest {
                 atlas.capture("graphics/ships/test.png",texture,source(tex),true);
                 atlas.capture("graphics/weapons/test.png",second,source(blue),true);
                 GameState.assetLoadingFinished = true;
+                GameState.firstFrameSubmitted = false;
+                Thread.sleep(270);
+                atlas.update();
+                for (int i=0; i<20; i++) {
+                    Thread.sleep(5);
+                    atlas.update();
+                    check(atlas.texture()==0 && atlas.lookup(second)==null, "no array during startup snapshot");
+                }
+                GameState.firstFrameSubmitted = true;
                 for (int i=0; i<500 && atlas.lookup(second)==null; i++) {
                     atlas.update();
                     Thread.sleep(5);

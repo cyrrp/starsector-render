@@ -4,6 +4,7 @@ v1.2.0-rc.3 · experimental fork
 - Added ULTRA, PERFORMANCE and CUSTOM detail settings, lifetime-stable particle visibility and gradual changes to fighter glows.
 - Added a bottom-right hardware HUD with separate campaign and combat visibility. Settings work standalone through JVM options or through the optional xCORE LunaLib menu.
 - Added windowed carrier [results](tools/benchmark/README.md), movement checks and a separate paused sample.
+- Deferred atlas upload until after startup so AFAP 0.5.1 can capture the game's textures.
 
 v1.2.0-rc.2 · experimental fork
 

@@ -32,6 +32,10 @@ New-Item -ItemType Directory -Force -Path "$out/mods/xCORE" | Out-Null
 foreach ($part in 'agent','jars','mod_info.json','data') {
     Copy-Item -LiteralPath "$XCore/$part" -Destination "$out/mods/xCORE" -Recurse
 }
+if (Test-Path "$Game/saves/common/xCORE") {
+    New-Item -ItemType Directory -Force -Path "$out/saves/common" | Out-Null
+    Copy-Item -LiteralPath "$Game/saves/common/xCORE" -Destination "$out/saves/common" -Recurse
+}
 if (Test-Path "$Game/mods/xCORE/profiles") {
     Copy-Item -LiteralPath "$Game/mods/xCORE/profiles" -Destination "$out/mods/xCORE" -Recurse
 }
@@ -75,7 +79,8 @@ $agentSet=$false
 $classpathSet=$false
 $pathsSet=@{}
 foreach ($line in (Get-Content -LiteralPath "$Game/Miko_Simple.txt")) {
-    if ($line -match 'AFAPAgent|^-Xlog:gc=|^\s*#') { continue }
+    # Only the options selected for this run should influence the baseline.
+    if ($line -match 'AFAPAgent|^-Xlog:gc=|^\s*#|^\s*"?-D(fr\.|(startFS|startSound|startRes|launchDirect)=)') { continue }
     if ($line -match '^-Dcom\.fs\.starfarer\.settings\.paths\.(saves|screenshots|mods|logs)=') {
         $pathsSet[$Matches[1]]=$true
         $line = '"' + $Matches[0] + "$out/" + $Matches[1] + '"'

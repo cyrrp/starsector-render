@@ -18,6 +18,7 @@ public class Sync {
      */
     public static void update(boolean processMessages) {
         Watchdog.update();
+        if (GameState.gameInitialized) GameState.firstFrameSubmitted = true;
 
         Context context = ContextManager.getThreadContext();
         Assert.invariant(context.isMain);
@@ -111,6 +112,7 @@ public class Sync {
     }
 
     public static void update() {
+        if (GameState.gameInitialized) GameState.firstFrameSubmitted = true;
         com.genir.renderer.bridge.commands.Display.update();
     }
 

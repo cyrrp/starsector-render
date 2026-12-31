@@ -82,7 +82,10 @@ public final class TextureAtlas {
         if (disabled || !GameState.assetLoadingFinished || (!dirty && pending == null)) return;
         try {
             if (pending != null) {
-                if (!pending.isDone()) return;
+                // AFAP 0.5.1 snapshots ordinary textures during title initialization.
+                // Plan pages during loading, but keep GL_TEXTURE_2D_ARRAY out of
+                // that snapshot until the game submits its first normal frame.
+                if (!GameState.firstFrameSubmitted || !pending.isDone()) return;
                 var plan = pending.join();
                 pending = null;
                 install(plan);
