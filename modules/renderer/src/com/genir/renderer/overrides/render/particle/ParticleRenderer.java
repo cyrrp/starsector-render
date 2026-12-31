@@ -74,6 +74,10 @@ public class ParticleRenderer {
     ) implements GLCommand {
         @Override
         public void run(Context context, float[] args, int argsOffset) {
+            if (context.exec.quads.particles(context, particleArray, numParticles, preBatch, postBatch)) {
+                ArrayPool.arrayPool.put(particleArray);
+                return;
+            }
             float[] vertexScratchpad = context.vertexInterceptor.borrowVertexScratchpad(numParticles * 4);
 
             for (int i = 0; i < numParticles; i++) {

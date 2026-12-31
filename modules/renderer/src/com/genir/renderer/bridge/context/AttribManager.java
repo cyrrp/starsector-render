@@ -34,6 +34,11 @@ public class AttribManager {
         return expected.matrixMode;
     }
 
+    boolean supportsQuads() {
+        return expected.matrixMode == GL11.GL_MODELVIEW && !expected.enableLighting
+                && expected.activeTexture == GL13.GL_TEXTURE0 && !expected.getEnableTexture2D(GL13.GL_TEXTURE1);
+    }
+
     // Apply server-side attributes selected by the client.
     public void applyDrawAttribs() {
         overrideDrawAttribs(expected);

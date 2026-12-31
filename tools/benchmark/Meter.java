@@ -1,0 +1,38 @@
+import java.io.*;
+import java.lang.management.*;
+import java.nio.file.*;
+
+/** Passive CPU-time sampler. No transformation or game API calls. */
+public final class Meter {
+    public static void premain(String args) {
+        var main = Thread.currentThread().threadId();
+        Thread.ofPlatform().name("Benchmark meter").daemon(true).start(() -> {
+            ThreadMXBean bean = ManagementFactory.getThreadMXBean();
+            try (var out = new PrintWriter(Files.newBufferedWriter(Path.of(System.getProperty("fr.bench.dir"), "cpu.csv")))) {
+                if (!bean.isThreadCpuTimeSupported()) return;
+                long render = -1;
+                out.println("timeNs,mainNs,renderNs");
+                while (true) {
+                    if (render == -1) {
+                        for (var t : bean.getThreadInfo(bean.getAllThreadIds())) {
+                            if (t != null && t.getThreadName().endsWith("-FR-Render")) {
+                                render = t.getThreadId();
+                                System.out.println("FRBENCH measuring " + t.getThreadName());
+                                break;
+                            }
+                        }
+                    }
+                    if (render != -1) {
+                        long cpu = bean.getThreadCpuTime(render);
+                        out.println(System.nanoTime() + "," + bean.getThreadCpuTime(main) + "," + cpu);
+                        out.flush();
+                        if (cpu < 0) render = -1;
+                    }
+                    Thread.sleep(250);
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        });
+    }
+}

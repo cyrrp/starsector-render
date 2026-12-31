@@ -16,6 +16,7 @@ import java.util.concurrent.*;
  * Default implementation. Runs commands in batched on a dedicated thread.
  */
 public class Executor {
+    public final QuadInstances quads = new QuadInstances();
     private final Logger logger = Logger.getLogger(Executor.class);
     protected final Context context;
 
@@ -221,6 +222,13 @@ public class Executor {
             try {
                 // logCommand(context, args, i * Frame.ARGS_NUM, commands[i]);
                 command = commands[i];
+                if (QuadInstances.SPRITES && command instanceof com.genir.renderer.overrides.render.Sprite.Sprite$render sprite) {
+                    int count = quads.sprites(context, sprite, commands, i, frame.getCommandsSize());
+                    if (count > 0) {
+                        i += count - 1;
+                        continue;
+                    }
+                }
                 ((GLCommand) command).run(context, args, i * Frame.ARGS_NUM);
             } catch (AssertionError e) {
                 // Do not interrupt application graceful shutdown with

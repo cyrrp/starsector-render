@@ -1,6 +1,14 @@
-# Fast Rendering for Starsector
+# Fast Rendering for Starsector · GPU experiment
 
-[Download v1.1.1 for Windows and Linux](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
+This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing for compatible sprites and particle groups. The original path remains the default. The Windows build logs `v1.2.0-rc.1` and upstream's compact game label displays `FR2.0-rc.1`.
+
+Use `-Dfr.gpu=true` in the JVM options to try it. Remove the flag to turn it off. The experiment needs OpenGL 3.3 compatibility support. It uses the graphics driver directly and works independently of xCORE's optional CUDA calculations.
+
+The windowed carrier test showed mixed results. See [benchmarks and reproduction steps](tools/benchmark/README.md) and [remaining checks](ROADMAP.md).
+
+## Upstream installation and features
+
+[Download upstream v1.1.1 for Windows and Linux](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
 
 This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. The release ZIP contains both ready-to-use agents. Pick the folder for your operating system.
 
@@ -25,7 +33,7 @@ When combining the agents, keep Fast Rendering first, [AFAP](https://github.com/
 Use a full Git clone on Linux with JDK 17, Bash, GNU coreutils, patch and Python 3. The build reads three files from the history of this repository. For the game classpath, pass the directory containing `starfarer.api.jar`, `fs.common_obf.jar`, `lwjgl.jar` and the other 0.98.5a-RC10 JARs.
 
 ```sh
-git clone --branch cyrrp https://github.com/cyrrp/starsector-render.git
+git clone --branch main https://github.com/mordzerat/starsector-render.git
 cd starsector-render
 ./build.sh /path/to/starsector-core
 python3 release.py

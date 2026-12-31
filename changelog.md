@@ -1,3 +1,9 @@
+v1.2.0-rc.1 · experimental fork
+
+- Added opt-in GPU transforms and instanced draws for compatible sprite runs and particle batches. Preserved the existing renderer by default.
+- Added a Windows build, regression and pixel tests, and an isolated carrier mission for xCORE.
+- Compared both Windows agents at 1,200, 1,600 and 2,000 combined DP. See the [results](tools/benchmark/README.md).
+
 v1.1.1
 
 - Merged Genir's method lookup, CSV loading and quotation mark changes through 3319e2d0.
