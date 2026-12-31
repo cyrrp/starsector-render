@@ -37,7 +37,7 @@ public class TextureSetup {
         context.exec.execute(new TextureSetup$configure(vanillaPath));
     }
 
-    private static boolean clampToEdge(String vanillaPath) {
+    static boolean clampToEdge(String vanillaPath) {
         String p = normalize(vanillaPath);
 
         return p.contains("graphics/asteroids/")

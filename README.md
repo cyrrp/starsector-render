@@ -1,8 +1,23 @@
 # Fast Rendering for Starsector · GPU experiment
 
-This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing for compatible sprites and particle groups. The original path remains the default. The Windows build logs `v1.2.0-rc.1` and upstream's compact game label displays `FR2.0-rc.1`.
+This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original renderer remains the default. The Windows build logs `v1.2.0-rc.2` and the compact game label displays `FR2.0-rc.2`.
 
-Use `-Dfr.gpu=true` in the JVM options to try it. Remove the flag to turn it off. The experiment needs OpenGL 3.3 compatibility support. It uses the graphics driver directly and works independently of xCORE's optional CUDA calculations.
+Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features. Omit the second option for instancing alone. Remove both to return to the original renderer. The experiment needs OpenGL 3.3 compatibility support. It works independently of xCORE's optional CUDA calculations and requires no Prepatcher.
+
+## Atlas settings
+
+FR packs eligible uncompressed ship, weapon, missile, debris and effect textures as they load. It keeps the original textures available for incompatible draws. Consecutive sprites with compatible rendering state can share a draw across array layers. Particle groups can sample the same array. Draw order stays intact. Compressed DDS textures retain their existing lazy loading and sampling path.
+
+| JVM option | Default | Purpose |
+| --- | --- | --- |
+| `-Dfr.atlas.pageSize=4096` | 4096 | Square page size, rounded down to a power of two between 64 and 4096. |
+| `-Dfr.atlas.mib=256` | 256 | Additional GPU storage budget in MiB. Zero disables atlas allocation. |
+| `-Dfr.atlas.minSprites=4` | 4 | Minimum run of compatible, ordered sprites. |
+| `-Dfr.atlas.cache=off` | Enabled | Disable disk caching, or supply a cache directory instead of `off`. |
+
+The default texture array reserves three RGBA8 layers with four mip levels each, totalling 255 MiB of additional GPU storage. FR also keeps a bounded copy of eligible source pixels in memory for later layout changes. Oversized textures and overflow use the original path. Each tile has a padded border and independent mipmaps to limit bleeding.
+
+The local cache lives in `.cache/starsector-fr/atlas-v2` under the user's home directory. It contains layout metadata and processed texture pixels. Keep it local. FR fingerprints image contents, dimensions and sampling settings, reuses matching placements and rebuilds changed or damaged pages. Clearing the cache while the game is closed forces a rebuild. A warm cache still requires decoding source images and uploading to GPU memory.
 
 The windowed carrier test showed mixed results. See [benchmarks and reproduction steps](tools/benchmark/README.md) and [remaining checks](ROADMAP.md).
 

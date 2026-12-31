@@ -1,3 +1,9 @@
+v1.2.0-rc.2 · experimental fork
+
+- Added opt-in dynamic texture atlas packing, instanced array sampling and a persistent page cache.
+- Added independent mipmaps, texture mutation checks, a separate VRAM budget and fallback for unsupported textures.
+- Added cache and mixed-layer rendering tests. See [benchmark results](tools/benchmark/README.md).
+
 v1.2.0-rc.1 · experimental fork
 
 - Added opt-in GPU transforms and instanced draws for compatible sprite runs and particle batches. Preserved the existing renderer by default.

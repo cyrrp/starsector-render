@@ -18,6 +18,7 @@ import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
 public class TextureManager {
+    public final TextureAtlas atlas = TextureAtlas.ENABLED ? new TextureAtlas() : null;
     private final Logger logger = Logger.getLogger(TextureManager.class);
     private final Path PWD = Path.of(System.getProperty("user.dir"));
 
@@ -107,6 +108,7 @@ public class TextureManager {
     }
 
     private void doNotManageTexture(int texture) {
+        if (atlas != null) atlas.invalidate(texture);
         while (texturesState.length <= texture) {
             texturesState = Arrays.copyOf(texturesState, texturesState.length * 2);
         }
@@ -117,11 +119,13 @@ public class TextureManager {
 
     // Runs on rendering thread.
     public void shutdown() {
+        if (atlas != null) atlas.close();
         workers.shutdown();
     }
 
     // Runs on rendering thread.
     public void update() {
+        if (atlas != null) atlas.update();
         if (loadingDuration != 0) {
             logger.info("Texture loading time: " + (loadingDuration / 10000) / 100f + "ms");
             loadingDuration = 0;

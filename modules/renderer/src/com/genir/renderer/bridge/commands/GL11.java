@@ -840,6 +840,11 @@ public class GL11 {
         context.exec.execute(new glViewport(x, y, width, height));
     }
 
+    private static void invalidateAtlas(Context ctx, int target) {
+        if (ctx.textureManager.atlas != null && target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D)
+            ctx.textureManager.atlas.invalidate(ctx.attribTracker.getBoundTexture(target));
+    }
+
     public static void glTexParameteri(int target, int pname, int param) {
         record glTexParameteri(int target, int pname, int param) implements GLCommand {
             @Override
@@ -849,6 +854,7 @@ public class GL11 {
         }
 
         final Context context = ContextManager.getThreadContext();
+        invalidateAtlas(context, target);
         context.exec.execute(new glTexParameteri(target, pname, param));
     }
 
@@ -864,6 +870,7 @@ public class GL11 {
 
         final Context context = ContextManager.getThreadContext();
         final BufferSnapshot snapshot = BufferPool.bufferPool.snapshot(param);
+        invalidateAtlas(context, target);
         context.exec.execute(new glTexParameter(target, pname, snapshot));
     }
 
@@ -1090,6 +1097,7 @@ public class GL11 {
 
         final Context context = ContextManager.getThreadContext();
         final BufferSnapshot snapshot = BufferPool.bufferPool.snapshot(pixels);
+        invalidateAtlas(context, target);
         context.exec.execute(new glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, snapshot));
     }
 
@@ -1184,6 +1192,7 @@ public class GL11 {
         }
 
         final Context context = ContextManager.getThreadContext();
+        invalidateAtlas(context, target);
         context.exec.execute(new glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height));
     }
 

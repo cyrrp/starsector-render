@@ -41,6 +41,7 @@ try {
         & "$JavaHome/bin/javac.exe" --release 17 -proc:none -cp $cp -d quads "$root/test/QuadTest.java"
         if ($LASTEXITCODE) { throw 'Quad test compilation failed' }
         Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' -cp $cp com.genir.renderer.bridge.context.QuadTest
+        Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' '-Dfr.gpu.stats=true' '-Dfr.atlas=true' '-Dfr.atlas.pageSize=64' '-Dfr.atlas.cache=cache' -cp $cp com.genir.renderer.bridge.context.QuadTest
     }
 } finally {
     Pop-Location

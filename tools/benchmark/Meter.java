@@ -5,6 +5,8 @@ import java.nio.file.*;
 /** Passive CPU-time sampler. No transformation or game API calls. */
 public final class Meter {
     public static void premain(String args) {
+        // Align frame times with an optional Flight Recorder trace.
+        System.out.println("FRBENCH clock " + System.nanoTime() + " " + System.currentTimeMillis());
         var main = Thread.currentThread().threadId();
         Thread.ofPlatform().name("Benchmark meter").daemon(true).start(() -> {
             ThreadMXBean bean = ManagementFactory.getThreadMXBean();
