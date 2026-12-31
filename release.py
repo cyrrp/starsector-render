@@ -29,6 +29,11 @@ def agent(path):
 name = 'FastRendering-' + version
 files = {
     'README.txt': Path('INSTALL.txt').read_bytes(),
+    'README.md': Path('README.md').read_bytes(),
+    'INSTALL.txt': Path('INSTALL.txt').read_bytes(),
+    'changelog.md': Path('changelog.md').read_bytes(),
+    'tools/benchmark/README.md': Path('tools/benchmark/README.md').read_bytes(),
+    'tools/benchmark/results.csv': Path('tools/benchmark/results.csv').read_bytes(),
     'LICENSE': Path('LICENSE').read_bytes(),
     'ASM-LICENSE.txt': Path('ASM-LICENSE.txt').read_bytes(),
     'Windows/fr.bat': Path('fr.bat').read_bytes(),
@@ -38,9 +43,9 @@ files = {
     'Windows/fr.jar': agent('out/starsector-core/fr.jar'),
     'Windows/fr.version.txt': version.encode(),
     'Linux/fr-linux.jar': agent('out/linux/fr.jar'),
-    'Linux/fr.sh': Path('fr.sh').read_bytes(),
+    'Linux/fr.sh': Path('fr.sh').read_text(encoding='utf-8').encode('utf-8'),
 }
-params = files['Windows/fr.vmparams'].decode('ascii')
+params = files['Windows/fr.vmparams'].decode('ascii').replace('\r\n', '\n')
 params = params.replace(r'-Djava.library.path=native\\windows',
                         '-Djava.library.path=./native/linux\n-Dcom.fs.starfarer.settings.linux=true')
 params = params.replace('.paths.saves=../', '.paths.saves=./').replace(

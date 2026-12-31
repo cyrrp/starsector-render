@@ -6,7 +6,7 @@ Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features
 
 ## Tested versions
 
-**FR 1.2.0-rc.3** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. The Windows test used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships. The Linux build and fullscreen mode have not been validated for these changes.
+**FR 1.2.0-rc.3** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. The Windows test used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships. The Linux agent passed headless tests on Java 17. Linux gameplay and fullscreen rendering remain unverified.
 
 | Optional component | Role in testing |
 | --- | --- |
@@ -60,13 +60,13 @@ Two background readers start when the hardware display first renders. They use t
 
 ## Windows preview installation
 
-For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.3` in the game log. The preview ZIP contains the agent update only. No xCORE installation is needed.
+For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.3` in the game log. No xCORE installation is needed.
 
 ## Full installation
 
-[Download upstream v1.1.1 for Windows and Linux](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
+[Download FR 1.2.0-rc.3](https://github.com/mordzerat/starsector-render/releases/tag/v1.2.0-rc.3) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
 
-This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. The upstream ZIP contains Windows and Linux agents. To use the experimental features on Windows, apply the preview update above after installing the upstream launcher.
+This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. Download `FastRendering-v1.2.0-rc.3.zip` from the release assets. Use only the folder for your operating system. The package includes both agents and launchers.
 
 For a new installation, use the [step-by-step instructions](INSTALL.txt). Fast Rendering runs beside the game JARs, outside the mods folder. See [Genir's compatibility notes](fr.readme.txt) for other mods.
 
@@ -105,7 +105,7 @@ The agents and ZIP are written to `out/`. To run the tests, place the Linux and 
 
 Releases use `vMAJOR.MINOR.PATCH`, with `-rc.N` for release candidates. Increment the major version for incompatible changes, the minor version for compatible features and the patch version for fixes. Keep `fr.version.txt` and [Version.java](modules/renderer/src/com/genir/renderer/Version.java) in sync. Packaging checks both compiled agents against the text file.
 
-Both agents include Genir’s changes through [3319e2d0](https://github.com/Halke1986/starsector-render/commit/3319e2d0fde7868aed57181a9f4595463a52b1c9). The Linux build uses the earlier [v1.0.10](https://github.com/Halke1986/starsector-render/tree/v1.0.10) versions of three GL classes and the portable loading bar change. [The build script](build.sh) compiles both variants from source and applies [the startup changes](tools/Overlay.java) to the compiled renderer. The game JARs and compilation stubs stay out of the release.
+Both agents include Genir’s changes through [3319e2d0](https://github.com/Halke1986/starsector-render/commit/3319e2d0fde7868aed57181a9f4595463a52b1c9). The Linux build uses the portable [v1.0.10](https://github.com/Halke1986/starsector-render/tree/v1.0.10) GL changes and loading bar patch while retaining the new batching methods. [The build script](build.sh) compiles both variants from source and applies [the startup changes](tools/Overlay.java) to the compiled renderer. The game JARs and compilation stubs stay out of the release.
 
 ## Credits and licensing
 
