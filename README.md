@@ -21,6 +21,12 @@ The local cache lives in `.cache/starsector-fr/atlas-v2` under the user's home d
 
 The windowed carrier test showed mixed results. See [benchmarks and reproduction steps](tools/benchmark/README.md) and [remaining checks](ROADMAP.md).
 
+## Optional performance display on Windows
+
+Add `-Dfr.hud=true` to extend the game's FPS and idle counter in its Insignia font. The display shows system-wide usage for each logical processor, NVIDIA GPU 0 and its video memory. It works independently of atlas and instancing settings. The original counter must be visible. Remove the option to disable the display.
+
+Two background readers start when the FPS counter first renders. They use the system copies of `typeperf.exe` and `nvidia-smi.exe` at one-second intervals and stop on normal game exit. The CPU reader requires Windows performance counters with English names. Unavailable counters show `--`. The readings include other programs.
+
 ## Upstream installation and features
 
 [Download upstream v1.1.1 for Windows and Linux](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)

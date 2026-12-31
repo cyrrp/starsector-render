@@ -14,6 +14,9 @@ New-Item -ItemType HardLink -Path "$work/starfarer_obf.jar" -Target "$game/starf
 'log4j.rootLogger=OFF' | Set-Content "$work/logs.properties" -Encoding ascii
 Push-Location $work
 try {
+    & "$JavaHome/bin/javac.exe" --release 17 -proc:none -cp $fr -d hud "$root/test/HudTest.java"
+    if ($LASTEXITCODE) { throw 'HUD test compilation failed' }
+    Invoke-TestJava -cp "$work/hud;$fr" com.genir.renderer.overrides.render.font.HudTest
     foreach ($suite in 'bar','mip','normals','receipts') {
         $cp="$work/$suite;$fr;$game/*"
         $sources=(Get-ChildItem "$root/test/common/*.java","$root/test/$suite/*.java").FullName

@@ -12,6 +12,8 @@ import org.lwjgl.opengl.GL11;
 import java.awt.*;
 
 public class FontRendererImpl {
+    private static final boolean HUD = Boolean.getBoolean("fr.hud") && System.getProperty("os.name", "").startsWith("Windows");
+    private PerformanceHud hud;
     private final GeometryBuilder builder = new GeometryBuilder();
     private final Cache cache = new Cache();
 
@@ -78,10 +80,20 @@ public class FontRendererImpl {
             key.highlightAlpha = 0;
         }
 
-        renderGlyphs(key);
+        boolean meter = HUD && text.startsWith("FPS:") && text.contains(", Idle:");
+        if (meter) {
+            if (hud == null) hud = new PerformanceHud();
+            key.text = hud.panel(text);
+            key.textSize = 15;
+            key.red = 0.60f;
+            key.green = 0.96f;
+            key.blue = 0.90f;
+            key.alpha = 0.95f;
+        }
+        renderGlyphs(key, meter);
     }
 
-    private void renderGlyphs(TextParams params) {
+    private void renderGlyphs(TextParams params, boolean meter) {
         final Context context = ContextManager.getThreadContext();
         Cache.Entry entry = cache.findEntry(params);
         if (entry == null) {
@@ -91,6 +103,18 @@ public class FontRendererImpl {
         TextGeometry geometry = entry.geometry;
 
         model.set(context.matrixTracker.getModelView());
+        // Combat places the counter at the bottom. Keep the extra lines above the edge.
+        if (meter && model.m13 < geometry.quadHeight() + params.textSize) {
+            com.genir.renderer.bridge.commands.GL11.glPushMatrix();
+            try {
+                float x = model.m03 > geometry.quadWidth() / 2 ? -geometry.quadWidth() / 2 + 50 : 0;
+                com.genir.renderer.bridge.commands.GL11.glTranslatef(x, geometry.quadHeight() - params.textSize + 3, 0);
+                draw(entry);
+            } finally {
+                com.genir.renderer.bridge.commands.GL11.glPopMatrix();
+            }
+            return;
+        }
         model.glTranslatef(geometry.quadX(), geometry.quadY(), 0);
         model.glScalef(geometry.quadWidth(), geometry.quadHeight(), 0);
 
@@ -98,6 +122,11 @@ public class FontRendererImpl {
             return;
         }
 
+        draw(entry);
+    }
+
+    private void draw(Cache.Entry entry) {
+        final Context context = ContextManager.getThreadContext();
         entry.lock.incrementAndGet();
         context.exec.execute(new FontRendererImpl$render(entry));
     }
