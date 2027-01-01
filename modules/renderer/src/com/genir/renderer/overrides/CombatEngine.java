@@ -177,11 +177,11 @@ public class CombatEngine {
         renderLayer(CombatEngineLayers.PLANET_LAYER);
         renderLayer(CombatEngineLayers.ABOVE_PLANETS);
         renderLayer(CombatEngineLayers.CLOUD_LAYER);
-        CombatDetail.particles(true);
+        CombatDetail.trails(true);
         try {
             renderLayer("GlowyContrailParticles");
             renderLayer("SmokyContrailParticles");
-        } finally { CombatDetail.particles(false); }
+        } finally { CombatDetail.trails(false); }
         renderLayer(CombatEngineLayers.BELOW_SHIPS_LAYER);
         renderLayer(CombatEngineLayers.UNDER_SHIPS_LAYER);
         renderLayer(CombatEngineLayers.ASTEROIDS_LAYER);

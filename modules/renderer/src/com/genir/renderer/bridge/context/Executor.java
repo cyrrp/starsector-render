@@ -8,6 +8,7 @@ import com.genir.renderer.bridge.interfaces.DebugString;
 import com.genir.renderer.bridge.interfaces.GLCommand;
 import com.genir.renderer.bridge.interfaces.GLGetter;
 import com.genir.renderer.bridge.pool.Pool;
+import com.genir.renderer.overrides.render.EngineFlames;
 import org.apache.log4j.Logger;
 
 import java.util.concurrent.*;
@@ -17,6 +18,7 @@ import java.util.concurrent.*;
  */
 public class Executor {
     public final QuadInstances quads = new QuadInstances();
+    public final EngineFlames.Renderer flames = new EngineFlames.Renderer();
     private final Logger logger = Logger.getLogger(Executor.class);
     protected final Context context;
 
@@ -237,6 +239,10 @@ public class Executor {
                         i += count - 1;
                         continue;
                     }
+                }
+                if (command instanceof EngineFlames.Draw) {
+                    i += flames.run(context, commands, i, frame.getCommandsSize()) - 1;
+                    continue;
                 }
                 ((GLCommand) command).run(context, args, i * Frame.ARGS_NUM);
             } catch (AssertionError e) {

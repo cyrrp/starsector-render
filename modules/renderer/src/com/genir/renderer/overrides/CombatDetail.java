@@ -7,13 +7,22 @@ import com.fs.starfarer.api.GameState;
 public final class CombatDetail {
     private static final boolean STATS = Boolean.getBoolean("fr.gpu.stats");
     private static final String STANDALONE = switch (System.getProperty("fr.detail", "")) {
-        case "PERFORMANCE" -> "PERFORMANCE,26,10,true,true";
+        case "PERFORMANCE" -> "PERFORMANCE,26,10,true,true"; // the same values as below
         case "CUSTOM" -> "CUSTOM," + Integer.getInteger("fr.targetFps", 26) + ","
                 + Integer.getInteger("fr.minParticles", 50) + "," + System.getProperty("fr.fighterDetail", "true")
                 + "," + System.getProperty("fr.reduceDebris", "true");
         case "ULTRA" -> "ULTRA";
         default -> null;
     };
+    private static final String PERFORMANCE = "PERFORMANCE,26,10,true,true";
+    private static final long SECOND = 1_000_000_000L;
+    private static final long DROP_AFTER = SECOND, RETURN_AFTER = 5 * SECOND, LONGEST_WAIT = 60 * SECOND, RELAPSE = 20 * SECOND;
+    // Automatic switch: PERFORMANCE replaces the chosen preset in very slow battles.
+    private static String chosen, range;
+    private static int low, high;
+    private static boolean switched;
+    private static long autoPrevious, held, wait, sinceReturn;
+    private static double autoAverage;
     private static String setting;
     private static int target, minimum, level;
     private static boolean fighters, debris, distant;
@@ -22,28 +31,79 @@ public final class CombatDetail {
     private static double average;
     public static int particlePercent = 100;
     public static boolean smallEffects;
-    private static long omittedParticles, omittedEffects, omittedDebris;
+    public static final int TRAILS = 1, PARTICLES = 2, DEBRIS = 3;
+    /** The kind of effect being drawn. A particle group learns its own kind from this. */
+    public static int layer;
+    private static int choices;
+    private static long omittedParticles, omittedEffects, omittedDebris, uncreated, unadded;
     private static int frames;
 
     public static void begin() {
         String config = STANDALONE != null ? STANDALONE : System.getProperty("fr.detail.menu", "ULTRA");
-        if (!config.equals(setting)) configure(config);
+        String automatic = System.getProperty("fr.detail.auto", STANDALONE != null ? "off" : System.getProperty("fr.detail.auto.menu", "off"));
+        if (!config.equals(chosen) || !automatic.equals(range)) choose(config, automatic);
         if (Global.getCurrentState() != GameState.COMBAT) {
+            choose(config, automatic);
             reset();
             glowReduction = 0;
             return;
         }
-        if (target == 0 && glowReduction == 0) return;
+        if (target == 0 && glowReduction == 0 && low == 0) return;
         var engine = Global.getCombatEngine();
         if (engine == null || engine.isPaused()) {
-            previous = 0;
+            previous = autoPrevious = 0;
             return;
         }
+        automatic(System.nanoTime());
         distant = engine.getViewport() != null && engine.getViewport().getViewMult() >= (distant ? 2.25f : 2.5f);
         sample(System.nanoTime());
         if (STATS && ++frames % 200 == 0)
             System.out.println("FR detail: " + setting + " level=" + level + " omitted particles=" + omittedParticles
-                    + " fighterEffects=" + omittedEffects + " debrisPasses=" + omittedDebris);
+                    + " fighterEffects=" + omittedEffects + " debrisPasses=" + omittedDebris + " never created=" + uncreated + " created and dropped=" + unadded);
+    }
+
+    /** Takes the player's preset and the frame rates "low,high" that switch to PERFORMANCE and back. */
+    static void choose(String preset, String automatic) {
+        chosen = preset;
+        range = automatic;
+        low = high = 0;
+        String[] parts = automatic.split(",");
+        if (parts.length == 2 && !preset.startsWith("PERFORMANCE")) try {
+            int from = Integer.parseInt(parts[0].strip()), to = Integer.parseInt(parts[1].strip());
+            if (from > 0 && to > from) {
+                low = from;
+                high = to;
+            }
+        } catch (NumberFormatException ignored) { }
+        switched = false;
+        autoPrevious = held = 0;
+        autoAverage = 0;
+        wait = RETURN_AFTER;
+        sinceReturn = RELAPSE;
+        if (!preset.equals(setting)) configure(preset);
+    }
+
+    /**
+     * Switch after a second below the low rate and return after five above the high one. A preset that immediately
+     * becomes slow again doubles the next wait, so the two never alternate in a steady battle.
+     */
+    static void automatic(long now) {
+        long elapsed = now - autoPrevious;
+        boolean first = autoPrevious == 0;
+        autoPrevious = now;
+        if (low == 0 || first || elapsed <= 0) return;
+        elapsed = Math.min(elapsed, SECOND / 2); // one long stall is not a slow battle
+        autoAverage = autoAverage == 0 ? elapsed : .85 * autoAverage + .15 * elapsed;
+        if (!switched) sinceReturn = Math.min(RELAPSE, sinceReturn + elapsed);
+        boolean due = switched ? autoAverage < (double) SECOND / high : autoAverage > (double) SECOND / low;
+        held = due ? held + elapsed : 0;
+        if (held < (switched ? wait : DROP_AFTER)) return;
+        held = 0;
+        if (switched) sinceReturn = 0;
+        else wait = sinceReturn < RELAPSE ? Math.min(LONGEST_WAIT, wait * 2) : RETURN_AFTER;
+        switched = !switched;
+        configure(switched ? PERFORMANCE : chosen);
+        System.out.println("FR combat visuals: " + (switched ? "PERFORMANCE below " + low + " FPS" : "preset restored above " + high + " FPS"));
     }
 
     static void configure(String value) {
@@ -90,6 +150,33 @@ public final class CombatDetail {
 
     public static void particles(boolean active) {
         particlePercent = active && level > 0 ? 100 - (100 - minimum) * level / 4 : 100;
+        layer = active ? PARTICLES : 0;
+    }
+
+    public static void trails(boolean active) {
+        particles(active);
+        layer = active ? TRAILS : 0;
+    }
+
+    // The game asks these before it creates an effect. See EffectGuard.
+    public static boolean skipTrail() { return skip(TRAILS, true); }
+    public static boolean skipParticle() { return skip(PARTICLES, true); }
+    public static boolean skipDebris() { return skip(DEBRIS, true); }
+
+    /** For code that creates its particle without asking first. */
+    public static boolean skipAdded(int kind) { return skip(kind, false); }
+
+    /** PERFORMANCE ends without engine trails. Everything else keeps the preset's minimum share. */
+    private static boolean skip(int kind, boolean first) {
+        if (level == 0 || kind == 0) return false;
+        boolean skip;
+        if (kind == DEBRIS) skip = debris && level >= 3;
+        else {
+            int least = kind == TRAILS && PERFORMANCE.equals(setting) ? 0 : minimum;
+            skip = (++choices * 0x9e3779b9 >>> 8) % 100 >= 100 - (100 - least) * level / 4;
+        }
+        if (STATS && skip) { if (first) uncreated++; else unadded++; }
+        return skip;
     }
 
     public static byte visibility(Object particle, byte previousChoice) {
@@ -123,6 +210,7 @@ public final class CombatDetail {
 
     public static void debrisLayer(boolean active) {
         particlePercent = active && debris && level >= 3 ? 0 : 100;
+        layer = active ? DEBRIS : 0;
         if (STATS && particlePercent == 0) omittedDebris++;
     }
 }

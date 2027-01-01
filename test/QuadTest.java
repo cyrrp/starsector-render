@@ -267,6 +267,7 @@ public class QuadTest {
             check(glGetInteger(GL20.GL_CURRENT_PROGRAM)==0 && glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING)==0
                     && glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING)==0,"state restore");
             primitives(ctx);
+            flames(ctx, texture);
             ctx.destroy();
             check(!Display.isCreated(), "context shutdown");
         } finally {
@@ -305,6 +306,165 @@ public class QuadTest {
         check(com.genir.renderer.bridge.commands.GL11.batch(ctx, commands, frame.getArgs(), 0, 13) == 0, "truncated quad");
         commands[8] = op("glTexCoord4f");
         check(com.genir.renderer.bridge.commands.GL11.batch(ctx, commands, frame.getArgs(), 0, size) == 0, "UV change");
+        ctx.matrixManager.glLoadIdentity();
+    }
+
+    /** Commands recorded by the client since the previous call. */
+    private static Frame recorded(Context ctx) throws Exception {
+        var field = Executor.class.getDeclaredField("currentFrame");
+        field.setAccessible(true);
+        var frame = (Frame) field.get(ctx.exec);
+        field.set(ctx.exec, new Frame());
+        return frame;
+    }
+
+    private static com.genir.renderer.overrides.render.Sprite glowSprite(int texture) throws Exception {
+        var type = com.genir.renderer.overrides.render.Sprite.class;
+        var sprite = new com.genir.renderer.overrides.render.Sprite("");
+        var handler = new com.fs.graphics.TextureHandler(GL_TEXTURE_2D, texture, "") {
+            @Override public int TextureHandler_getTextureID() { return texture; }
+        };
+        for (var e : Map.<String,Object>of("texture", handler, "texX", .05f, "texY", .1f, "texWidth", .9f, "texHeight", .8f,
+                "centerX", -1f, "centerY", -1f, "blendSrc", GL_SRC_ALPHA, "blendDest", GL_ONE).entrySet())
+            set(sprite, e.getKey(), e.getValue());
+        return sprite;
+    }
+
+    private static void set(com.genir.renderer.overrides.render.Sprite sprite, String name, Object value) throws Exception {
+        var f = com.genir.renderer.overrides.render.Sprite.class.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(sprite, value);
+    }
+
+    /** One ship in the call order of the game, through the recorder or through single commands. */
+    private static void ship(boolean fast, Random rnd, int[] tex, com.genir.renderer.overrides.render.Sprite glow) throws Exception {
+        gl(fast, "glEnable", GL_TEXTURE_2D);
+        gl(fast, "glEnable", GL_BLEND);
+        gl(fast, "glBlendFunc", GL_SRC_ALPHA, GL_ONE);
+        int slots = rnd.nextInt(4);
+        for (int slot = 0; slot < slots; slot++) {
+            var tint = new java.awt.Color(rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256), 255);
+            float length = 20 + rnd.nextInt(40), half = 3 + rnd.nextInt(8), cap = 4, scroll = rnd.nextFloat();
+            gl(fast, "glPushMatrix");
+            gl(fast, "glTranslatef", 20f + rnd.nextInt(88), 20f + rnd.nextInt(88), 0f);
+            gl(fast, "glRotatef", rnd.nextInt(360) + .5f, 0f, 0f, 1f);
+            bind(fast, tex[rnd.nextInt(2)]);
+            for (int i = 0; i < 4; i++) {
+                boolean core = i == 3;
+                if (core) {
+                    gl(fast, "glRotatef", 5f, 0f, 0f, 1f);
+                    gl(fast, "glScalef", .9f, 1f, 1f);
+                    bind(fast, tex[2]);
+                }
+                gl(fast, "glPushMatrix");
+                gl(fast, "glRotatef", 3f * i, 0f, 0f, 1f);
+                if (!core) {
+                    gl(fast, "glTranslatef", (2 - i) * cap / 6, 0f, 0f);
+                    gl(fast, "glScalef", .5f + .5f * (i + 1) / 3, (3f - i) / 3, 1f);
+                }
+                gl(fast, "glBegin", GL_QUAD_STRIP);
+                float[] at = core ? new float[]{0, length} : new float[]{0, cap, length};
+                for (int k = 0; k < at.length; k++) {
+                    color(fast, tint, core ? 60 : k == 0 ? 5 * i : k == 1 ? 100 : 0);
+                    for (int side = -1; side < 2; side += 2) {
+                        gl(fast, "glTexCoord2f", scroll + at[k] / length, side < 0 ? .01f : .99f);
+                        gl(fast, "glVertex2f", at[k], side * half);
+                    }
+                }
+                gl(fast, "glEnd");
+                gl(fast, "glPopMatrix");
+            }
+            for (int i = 0; i < 2; i++) {
+                float extent = i == 0 ? 24 : 9;
+                set(glow, "color", i == 0 ? tint : java.awt.Color.white);
+                set(glow, "alphaMult", .4f);
+                set(glow, "width", extent);
+                set(glow, "height", extent);
+                if (fast) glow.renderEngineGlow(0, 0);
+                else glow.render(-extent / 2, -extent / 2);
+            }
+            gl(fast, "glEnable", GL_BLEND);
+            gl(fast, "glPopMatrix");
+        }
+        if (fast) com.genir.renderer.overrides.render.EngineFlames.end();
+    }
+
+    private static void gl(boolean fast, String name, Object... args) throws Exception {
+        var types = new Class<?>[args.length];
+        for (int i = 0; i < args.length; i++) types[i] = args[i] instanceof Integer ? int.class : float.class;
+        (fast ? com.genir.renderer.overrides.render.EngineFlames.class : com.genir.renderer.bridge.commands.GL11.class)
+                .getMethod(name, types).invoke(null, args);
+    }
+
+    private static void bind(boolean fast, int id) {
+        if (fast) com.genir.renderer.overrides.render.EngineFlames.bind(id);
+        else com.genir.renderer.bridge.commands.GL11.glBindTexture(GL_TEXTURE_2D, id);
+    }
+
+    private static void color(boolean fast, java.awt.Color c, int alpha) {
+        if (fast) com.genir.renderer.overrides.render.EngineFlames.color(c, alpha);
+        else com.genir.renderer.bridge.commands.GL11.glColor4ub((byte)c.getRed(), (byte)c.getGreen(), (byte)c.getBlue(), (byte)alpha);
+    }
+
+    private static String state(Context ctx) throws Exception {
+        var out = new StringBuilder("bound=" + glGetInteger(GL_TEXTURE_BINDING_2D));
+        for (String name : new String[]{"red","green","blue","alpha","texS","texT"}) {
+            var f = VertexInterceptor.class.getDeclaredField(name);
+            f.setAccessible(true);
+            out.append(' ').append(name).append('=').append(f.get(ctx.vertexInterceptor));
+        }
+        var tracked = ctx.colorTracker;
+        out.append(" client=").append(tracked.r).append(',').append(tracked.g).append(',').append(tracked.b).append(',').append(tracked.a)
+                .append(" texture=").append(ctx.attribTracker.getBoundTexture(GL_TEXTURE_2D))
+                .append(" blend=").append(ctx.attribTracker.glIsEnabled(GL_BLEND));
+        recorded(ctx); // Drop the assertion queued by the getter.
+        return out.toString();
+    }
+
+    private static void flames(Context ctx, int texture) throws Exception {
+        var main = ContextManager.class.getDeclaredField("mainContext");
+        main.setAccessible(true);
+        main.set(null, ctx);
+        int[] tex = new int[4];
+        for (int i = 0; i < 4; i++) {
+            tex[i] = glGenTextures();
+            glBindTexture(GL_TEXTURE_2D, tex[i]);
+            var data = BufferUtils.createByteBuffer(64);
+            for (int k = 0; k < 16; k++) data.put((byte)(k * 16 + 15)).put((byte)(255 - i * 40)).put((byte)(90 + i * 50)).put((byte)(255 - k * 9));
+            data.flip();
+            glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,4,4,0,GL_RGBA,GL_UNSIGNED_BYTE,data);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        }
+        var glow = glowSprite(tex[3]);
+        ctx.matrixManager.glTranslatef(3, -2, 0);
+        ctx.matrixManager.glScalef(.9f, .95f, 1);
+        recorded(ctx);
+        int before = 0, after = 0;
+        for (int seed = 0; seed < 24; seed++) {
+            glBindTexture(GL_TEXTURE_2D, texture);
+            var rnd = new Random(seed);
+            for (int i = 0; i < 3; i++) ship(false, rnd, tex, glow);
+            Frame plain = recorded(ctx);
+            glClear(GL_COLOR_BUFFER_BIT);
+            for (int i = 0; i < plain.getCommandsSize(); i++) plain.getCommands()[i].run(ctx, plain.getArgs(), i * 4);
+            ByteBuffer ref = pixels();
+            String expected = state(ctx);
+
+            glBindTexture(GL_TEXTURE_2D, texture);
+            rnd = new Random(seed);
+            for (int i = 0; i < 3; i++) ship(true, rnd, tex, glow);
+            Frame batched = recorded(ctx);
+            check(batched.getCommandsSize() == 3, "one command per ship");
+            glClear(GL_COLOR_BUFFER_BIT);
+            check(ctx.exec.flames.run(ctx, batched.getCommands(), 0, 3) == 3, "flame run");
+            compare(ref, "engine flames " + seed);
+            check(expected.equals(state(ctx)), "flame state\n" + expected + "\n" + state(ctx));
+            before += plain.getCommandsSize();
+            after += batched.getCommandsSize();
+        }
+        System.out.println("PASS engine flames, commands " + before + " -> " + after);
+        main.set(null, null);
         ctx.matrixManager.glLoadIdentity();
     }
 }

@@ -1,19 +1,19 @@
 # Fast Rendering for Starsector · GPU experiment
 
-This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original drawing path remains the default. The Windows build logs `v1.2.0-rc.4` and the compact game label displays `FR2.0-rc.4`.
+This experimental fork starts from [cyrrp's v1.1.1](https://github.com/cyrrp/starsector-render/tree/v1.1.1) of Genir's Fast Rendering. It adds optional OpenGL instancing, dynamic sprite atlases and a persistent atlas cache. The original drawing path remains the default. The Windows build logs `v1.2.0-rc.5` and the compact game label displays `FR2.0-rc.5`.
 
-Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features. Omit the second option for instancing alone. Remove both to return to the original renderer. The experiment needs OpenGL 3.3 compatibility support. It works independently of xCORE's optional CUDA calculations and requires no Prepatcher.
+Use `-Dfr.gpu=true -Dfr.atlas=true` in the JVM options to try all three features. Omit the second option for instancing alone. Remove both to return to the original renderer. The experiment needs OpenGL 3.3 compatibility support. It works independently of xCORE's optional OpenCL calculations and requires no Prepatcher.
 
 ## Tested versions
 
-**FR 1.2.0-rc.4** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. This release fixes Linux shutdown by releasing instanced rendering resources before closing the display. Existing settings and rendering defaults are unchanged.
+**FR 1.2.0-rc.5** is a standalone experimental fork of [cyrrp's FR 1.1.1](https://github.com/cyrrp/starsector-render/releases/tag/v1.1.1) for Starsector **0.98.5a-RC10**. Install one FR agent. This release batches engine flames, checks cosmetic effects before the game creates them and can switch to PERFORMANCE in slow battles. Flame batching is on by default. The other changes only act when a visual preset or the automatic switch is enabled.
 
-Both agents passed headless and OpenGL tests. Linux testing used Java 17 under WSLg. Linux gameplay and fullscreen rendering remain unverified. The earlier Windows carrier benchmark used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships.
+Both agents passed the headless and OpenGL tests on Windows with Java 28. The Linux agent of this release has not been run on Linux. The rc.4 Linux agent passed the same kind of tests under WSLg. Linux gameplay and fullscreen rendering remain unverified. The earlier Windows carrier benchmark used a 1600 × 900 window and an RTX 3090. Use windowed mode on this setup to avoid missing ships.
 
 | Optional component | Role in testing |
 | --- | --- |
 | [Mikohime 1.1.0](https://github.com/GaiusCassiusL/Starsector_Mikohime-Unofficial-Java28-Configurator/releases/tag/v1.1.0) and [Temurin 28+29 EA](https://github.com/adoptium/temurin28-binaries/releases/tag/jdk-28%2B29-ea-beta) | Windows launcher and JVM. FR still targets Java 17 bytecode. |
-| [xCORE 2.4.0-rc.1](https://github.com/mordzerat/xCORE) | Combat CPU work and optional integration with the settings menu. xCORE requires Java 28. FR rendering uses OpenGL independently of CUDA. |
+| [xCORE 2.7.0-rc.1](https://github.com/mordzerat/xCORE) | Combat CPU work and optional integration with the settings menu, including the automatic PERFORMANCE switch. xCORE requires Java 28. FR rendering uses OpenGL independently of xCORE's OpenCL calculations. |
 | [LunaLib 2.1.0](https://github.com/Lukas22041/LunaLib/releases/tag/2.1.0) and [LazyLib 3.0](https://github.com/LazyWizard/lazylib/releases/tag/3.0) | With xCORE, configure the presets and HUD in **Mod Settings → xCORE**. Without these mods use the JVM options below. |
 | [VRAM Optimizer 1.0.51](https://github.com/DeCEll-1/VramOptimizer/releases/tag/v1.0.51), [PatchLib 1.1.2](https://github.com/Lukas22041/PatchLib/releases/tag/1.1.2) and [GraphicsLib 1.12.4](https://fractalsoftworks.com/forum/index.php?topic=10982.0) | Present in the [37-mod startup check](https://github.com/mordzerat/xCORE/blob/main/docs/MODS.md). The [carrier runs](tools/benchmark/README.md) used a smaller test profile. |
 
@@ -22,6 +22,8 @@ Both agents passed headless and OpenGL tests. Linux testing used Java 17 under W
 The 37-mod test captured and restored an AFAP snapshot. A restored startup can bypass FR's texture loader. The atlas reported 365 textures after a regular startup and only two at the restored title screen. Other textures keep their ordinary rendering path. For consistent atlas benchmarks use the [isolated test profile](tools/benchmark/README.md), which omits AFAP.
 
 With instancing, `-Dfr.gpu.cull=true` optionally skips fully off-screen instances before upload. The test accounts for rotation and off-centre pivots, keeps edge intersections and falls back to the shader for perspective. It leaves texture coordinates and draw order intact. It is off by default. Its performance impact in combat is unmeasured.
+
+Engine flames are recorded once per ship and drawn in one batch per texture. They use additive blending, so grouping them leaves the picture unchanged. This works with or without instancing and is on by default. Add `-Dfr.flames=false` to return to the game's own flame drawing.
 
 ## Atlas settings
 
@@ -47,8 +49,10 @@ FR runs independently. No other mod is required for the visual presets, the HUD 
 | Option | Combat detail |
 | --- | --- |
 | `-Dfr.detail=ULTRA` | Keep all effects. |
-| `-Dfr.detail=PERFORMANCE` | Target 26 FPS. At maximum reduction, draw 10% of cosmetic particles, simplify small additive effects on distant fighters and skip cosmetic debris. |
+| `-Dfr.detail=PERFORMANCE` | Target 26 FPS. At maximum reduction, draw 10% of cosmetic particles, stop new engine trails, simplify small additive effects on distant fighters and skip cosmetic debris. Most effects left out are never created. |
 | `-Dfr.detail=CUSTOM` | Set `-Dfr.targetFps=26`, `-Dfr.minParticles=50`, `-Dfr.fighterDetail=true` and `-Dfr.reduceDebris=true` as desired. |
+
+Add `-Dfr.detail.auto=12,16` to use PERFORMANCE in battles that stay below 12 FPS and return to your preset above 16. xCORE's menu turns this on by default. A preset set with `-Dfr.detail` needs the option above.
 
 The frame rate target controls visual detail only. FR adjusts the share of new cosmetic particles and debris as frame time crosses the target. Each particle keeps its first visibility choice until it expires. Small additive fighter effects fade across at least eight frames. Pausing holds the current level. Hulls, hit particles, HUD elements and simulation updates stay active.
 
@@ -62,13 +66,13 @@ Two background readers start when the hardware display first renders. They use t
 
 ## Windows preview installation
 
-For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.4` in the game log. No xCORE installation is needed.
+For an existing Windows FR installation, close the game and back up the agent JAR and version file. Replace the JAR named by your launcher's `-javaagent` option with `Windows/fr.jar`, keeping the original filename. Update `fr.version.txt` from the same folder. Keep the existing launcher settings and verify `Fast Rendering: v1.2.0-rc.5` in the game log. No xCORE installation is needed.
 
 ## Full installation
 
-[Download FR 1.2.0-rc.4](https://github.com/mordzerat/starsector-render/releases/tag/v1.2.0-rc.4) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
+[Download FR 1.2.0-rc.5](https://github.com/mordzerat/starsector-render/releases/tag/v1.2.0-rc.5) · [Installation in English and Russian](INSTALL.txt) · [Changes](changelog.md)
 
-This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. Download `FastRendering-v1.2.0-rc.4.zip` from the release assets. Use only the folder for your operating system. The package includes both agents and launchers.
+This fork of [Genir's Fast Rendering](https://github.com/Halke1986/starsector-render) targets Starsector **0.98.5a-RC10**. Download `FastRendering-v1.2.0-rc.5.zip` from the release assets. Use only the folder for your operating system. The package includes both agents and launchers.
 
 For a new installation, use the [step-by-step instructions](INSTALL.txt). Fast Rendering runs beside the game JARs, outside the mods folder. See [Genir's compatibility notes](fr.readme.txt) for other mods.
 

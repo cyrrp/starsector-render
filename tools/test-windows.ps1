@@ -32,6 +32,9 @@ try {
                 Invoke-TestJava @vm Smoke $version
                 Invoke-TestJava @vm Names
                 Invoke-TestJava @vm QueueTest
+                Invoke-TestJava @vm Effects
+                Invoke-TestJava @vm Flames
+                Invoke-TestJava @vm '-Dfr.flames=false' Flames
             }
             mip {
                 Invoke-TestJava @vm Check none
@@ -44,6 +47,9 @@ try {
     if ($WithGL) {
         $miko=Join-Path $game '../mikohime'
         $cp="$work/quads;$fr;$miko/lwjgl.jar;$miko/lwjgl_util.jar;$game/log4j-1.2.9.jar;$game/starfarer.api.jar;$game/fs.common_obf.jar;$game/starfarer_obf.jar"
+        # Compiled without the game JARs, which contain a class named com.fs.graphics.String.
+        & "$JavaHome/bin/javac.exe" --release 17 -proc:none -d quads "$root/modules/proxy/src/com/fs/graphics/TextureHandler.java"
+        if ($LASTEXITCODE) { throw 'Texture stub compilation failed' }
         & "$JavaHome/bin/javac.exe" --release 17 -proc:none -cp $cp -d quads "$root/test/QuadTest.java"
         if ($LASTEXITCODE) { throw 'Quad test compilation failed' }
         Invoke-TestJava --enable-native-access=ALL-UNNAMED "-Djava.library.path=$miko/windows" '-Dfr.gpu=true' -cp $cp com.genir.renderer.bridge.context.QuadTest

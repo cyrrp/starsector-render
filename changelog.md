@@ -1,3 +1,11 @@
+v1.2.0-rc.5 · experimental fork
+
+- Batched engine flames. Each ship's flames are recorded once and drawn together per texture. In one 2,000 DP battle each way the main thread spent about 75% less time per frame on them. FPS in a full battle did not clearly change. `-Dfr.flames=false` restores the game's own drawing.
+- Added an automatic switch to PERFORMANCE below 12 FPS and back above 16. xCORE's menu turns it on. Standalone use needs `-Dfr.detail.auto=12,16`.
+- The game now asks before it creates smoke, debris, glow and nebula particles that a preset leaves out. About 90% of the effects left out in a test battle were never created.
+- PERFORMANCE stops new engine trails at maximum reduction.
+- Skipped clearing per-buffer blend settings when none were set.
+
 v1.2.0-rc.4 · experimental fork
 
 - Fixed Linux shutdown so the renderer calls `quads.close()` to release the instance buffer, vertex arrays and shader programs before closing the display.

@@ -145,6 +145,36 @@ public class Sprite {
 
     /**
      * ADDED METHOD
+     * <p>
+     * Replaces renderAtCenter in the engine flame methods. The game sets additive blending
+     * once in the constructor of its flame renderer, and never clamps the texture.
+     */
+    public void renderEngineGlow(float x, float y) {
+        if (texture == null) {
+            return;
+        }
+
+        float a = ((byte) ((int) ((float) color.getAlpha() * alphaMult)) & 0xFF) / 255f;
+        boolean skip = false;
+        if (CombatDetail.smallEffects) {
+            float scale = CombatDetail.glowAlpha(width, height);
+            skip = scale == 0;
+            if (!skip) a *= scale;
+        }
+
+        boolean pivot = centerX != -1 && centerY != -1;
+        EngineFlames.glow(
+                texture.TextureHandler_getTextureID(),
+                x - width / 2 + (float) offsetX + width / 2,
+                y - height / 2 + (float) offsetY + height / 2,
+                angle, pivot ? centerX : width / 2, pivot ? centerY : height / 2,
+                width, height, texX, texY, texWidth, texHeight,
+                color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, a, skip
+        );
+    }
+
+    /**
+     * ADDED METHOD
      */
     private Sprite$render getCommand() {
         if (spritePool == null) {
