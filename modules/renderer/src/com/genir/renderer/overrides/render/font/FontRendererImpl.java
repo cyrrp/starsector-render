@@ -128,6 +128,18 @@ public class FontRendererImpl {
             }
             return;
         }
+        if (meter) {
+            Matrix projection = context.matrixTracker.getProjection();
+            com.genir.renderer.bridge.commands.GL11.glPushMatrix();
+            try {
+                com.genir.renderer.bridge.commands.GL11.glTranslatef(PerformanceHud.inset(projection.m00, projection.m03,
+                        model.m00, model.m03, geometry.quadX(), geometry.quadWidth()), 0, 0);
+                draw(entry);
+            } finally {
+                com.genir.renderer.bridge.commands.GL11.glPopMatrix();
+            }
+            return;
+        }
         model.glTranslatef(geometry.quadX(), geometry.quadY(), 0);
         model.glScalef(geometry.quadWidth(), geometry.quadHeight(), 0);
 

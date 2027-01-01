@@ -1,3 +1,8 @@
+v1.2.0-rc.6 · experimental fork
+
+- Moved the hardware display on the title screen a quarter of the way across, clear of mod buttons in the top left corner. In combat it stays at the bottom right.
+- Releases contain the Windows agent only. The Linux agent can still be built from source.
+
 v1.2.0-rc.5 · experimental fork
 
 - Batched engine flames. Each ship's flames are recorded once and drawn together per texture. In one 2,000 DP battle each way the main thread spent about 75% less time per frame on them. FPS in a full battle did not clearly change. `-Dfr.flames=false` restores the game's own drawing.

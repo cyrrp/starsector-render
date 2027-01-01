@@ -20,6 +20,10 @@ public class HudTest {
             float origin = width * .5f - 50;
             float dx = PerformanceHud.align(2f / width, -1, zoom, origin, 2, 405, true);
             if (Math.abs(origin + (dx + 407 + 18) * zoom - width) > .01f) throw new AssertionError("right edge");
+            float left = PerformanceHud.inset(2f / width, -1, zoom, 10, 2, 405);
+            if (Math.abs(10 + (left + 2) * zoom - width / 4f) > .01f) throw new AssertionError("quarter of the width");
+            left = PerformanceHud.inset(2f / 400, -1, zoom, 10, 2, 405);
+            if (Math.abs(10 + (left + 2) * zoom) > .01f) throw new AssertionError("narrow window");
             float dy = PerformanceHud.align(2f / 900, -1, zoom, 20, -60, 60, false);
             if (Math.abs(20 + (dy - 60) * zoom - 14 * zoom) > .01f) throw new AssertionError("bottom edge");
         }

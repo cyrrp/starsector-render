@@ -33,6 +33,13 @@ final class PerformanceHud {
         return right ? Math.max(low, high - 18) : Math.max(low, Math.min(high, low + 14));
     }
 
+    /** Start the block a quarter of the way across, clear of the buttons in the top left corner. */
+    static float inset(float scale, float bias, float zoom, float origin, float offset, float extent) {
+        if (!(scale > 0 && zoom > 0)) return 0;
+        float low = ((-1 - bias) / scale - origin) / zoom - offset;
+        return Math.max(low, Math.min(low + .5f / scale / zoom, align(scale, bias, zoom, origin, offset, extent, true)));
+    }
+
     static void placement(float x, float y, float w, float h) {
         if (!positioned && reported && w > 300) {
             System.out.println("FR HUD combat position: left=" + x + " bottom=" + y + " width=" + w + " height=" + h);
