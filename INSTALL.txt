@@ -1,21 +1,21 @@
-Fast Rendering v1.1.1 • Starsector 0.98.5a-RC10
+Fast Rendering v1.2.0-rc.6 • Starsector 0.98.5a-RC10
 Original mod by Genir • https://github.com/Halke1986/starsector-render
 Modified build by cyrrp, distributed with Genir's permission.
+Experimental fork of cyrrp's v1.1.1 by mordzerat
 
 ENGLISH
 
-Choose the folder for your operating system. Fast Rendering runs as a
-Java agent. Install it beside the game JARs, outside the mods folder.
-This archive includes both agents. No original download or patcher is needed.
+Fast Rendering runs as a Java agent. Install it beside the game JARs,
+outside the mods folder. This archive contains the Windows agent.
+No original download or patcher is needed.
 
 UPDATING AN EXISTING INSTALLATION (including Mikohime)
 1. Close the game. Back up your FR files outside the game directory.
 2. Find the JAR named in the Fast Rendering -javaagent option. Replace it
-   with Windows/fr.jar or Linux/fr-linux.jar, retaining the existing name.
-   For example, if your Linux launcher uses fr.jar, rename fr-linux.jar
-   to fr.jar when copying. On Windows also update fr.version.txt.
+   with Windows/fr.jar, retaining the existing name. Also update
+   fr.version.txt.
 3. Keep your existing launcher, memory settings and agent order. Start
-   the game as usual. Look for "Fast Rendering: v1.1.1" in the log.
+   the game as usual. Look for "Fast Rendering: v1.2.0-rc.6" in the log.
    If a configurator reinstalls FR, check the version again.
 
 NEW WINDOWS INSTALLATION
@@ -23,14 +23,9 @@ Copy the contents of Windows into Starsector/starsector-core.
 Start fr.exe or fr.bat from there. Windows/fr.readme.txt is Genir's
 original overview, including compatibility notes.
 
-NEW LINUX INSTALLATION
-Copy the contents of Linux into the game directory containing starsector.sh
-and jre_linux. Run sh ./fr.sh from there. For a split modpack already using
-Starsector-Linux.sh, follow the update instructions above.
-
 OPTIONS AND REMOVAL
-The standalone launchers use a 4 GB Java heap. Edit -Xms and -Xmx in
-fr.vmparams (Windows) or fr.linux.vmparams (Linux) to change it.
+The standalone launcher uses a 4 GB Java heap. Edit -Xms and -Xmx in
+fr.vmparams to change it.
 If you also use AFAP or StarsectorPrepatcher, keep their -javaagent lines
 after FR, in that order. Load each agent once. With an existing resource
 cache agent, keep it before FR. An AFAP profile may need one new capture.
@@ -47,11 +42,6 @@ and may change lighting slightly. The original PNG is used if a copy
 is unavailable. To keep using PNGs, set graphicsLib.normalMapBC7=false
 in prepatcher.properties and restart. This keeps the cached files.
 
-On Linux, this build also reads DDSCache metadata copied from Windows.
-It leaves the files untouched. A missing DDS at indexing time leaves
-the original sprite in use. Switching from an original image to a DDS
-can affect small details and require a new normal map.
-
 This build batches graphics buffer allocation, lets the loading bar
 pass queued sprite uploads and serializes OpenAL buffer allocation.
 The optional -Dfr.generateMipmap=true JVM switch enables GL30 mipmap
@@ -64,19 +54,18 @@ the files copied from this archive.
 
 РУССКИЙ
 
-Выберите папку для своей ОС. Fast Rendering работает как Java-агент.
-Его место рядом с JAR игры, вне каталога mods. Оба агента уже собраны.
+Fast Rendering работает как Java-агент. Его место рядом с JAR игры,
+вне каталога mods. В архиве готовый агент для Windows.
 Отдельно скачивать оригинал и запускать патчер не нужно.
 
 ОБНОВЛЕНИЕ УСТАНОВЛЕННОГО FR, ВКЛЮЧАЯ MIKOHIME
 1. Закройте игру. Сохраните копию файлов FR вне папки игры.
 2. Найдите JAR, указанный в параметре -javaagent для Fast Rendering.
-   Замените его файлом Windows/fr.jar или Linux/fr-linux.jar, сохранив
-   прежнее имя. Если на Linux используется fr.jar, при копировании
-   переименуйте fr-linux.jar в fr.jar. На Windows обновите и fr.version.txt.
+   Замените его файлом Windows/fr.jar, сохранив прежнее имя.
+   Обновите и fr.version.txt.
 3. Оставьте свой лаунчер, настройки памяти и порядок агентов. Запустите
    игру как обычно. В журнале должна появиться строка
-   "Fast Rendering: v1.1.1". Если конфигуратор переустановит
+   "Fast Rendering: v1.2.0-rc.6". Если конфигуратор переустановит
    FR, ещё раз проверьте версию.
 
 ПЕРВАЯ УСТАНОВКА НА WINDOWS
@@ -84,14 +73,9 @@ the files copied from this archive.
 Запустите оттуда fr.exe или fr.bat. В файле Windows/fr.readme.txt
 сохранено оригинальное описание Genir со сведениями о совместимости.
 
-ПЕРВАЯ УСТАНОВКА НА LINUX
-Скопируйте содержимое папки Linux в каталог игры рядом с starsector.sh
-и jre_linux. Запустите оттуда sh ./fr.sh. Если сборка уже запускается
-через Starsector-Linux.sh с FR, используйте инструкцию по обновлению.
-
 НАСТРОЙКИ И УДАЛЕНИЕ
-Оба автономных лаунчера выделяют Java 4 ГБ памяти. Объём можно изменить
-в -Xms и -Xmx в файле fr.vmparams (Windows) или fr.linux.vmparams (Linux).
+Автономный лаунчер выделяет Java 4 ГБ памяти. Объём можно изменить
+в -Xms и -Xmx в файле fr.vmparams.
 Если вы используете AFAP и StarsectorPrepatcher, добавьте их параметры
 -javaagent после FR в указанном порядке. Каждый агент подключайте один раз.
 Агент кэширования ресурсов, если он есть, оставьте перед FR.
@@ -109,11 +93,6 @@ the files copied from this archive.
 изменить освещение. Если копия недоступна, игра использует PNG.
 Для возврата к PNG задайте graphicsLib.normalMapBC7=false в файле
 prepatcher.properties и перезапустите игру. Готовые файлы сохранятся.
-
-На Linux эта версия читает метаданные DDSCache, перенесённые с Windows.
-Файлы на диске остаются без изменений. Если во время индексации DDS
-отсутствует, используется исходный спрайт. Переход на DDS может изменить
-мелкие детали и потребовать пересчёта соответствующей нормали.
 
 Имена графических буферов выделяются группами. Индикатор загрузки может
 обойти стоящие в очереди загрузки спрайтов. Параллельные запросы на

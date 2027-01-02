@@ -160,7 +160,7 @@ public class AttribState {
         blendFunction.glBlendFuncSeparate(sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha);
 
         // Overwrite indexed settings.
-        blendFunctioni.clear();
+        if (!blendFunctioni.isEmpty()) blendFunctioni.clear();
     }
 
     public void glBlendFuncSeparatei(int buf, int srcRGB, int dstRGB, int srcAlpha, int dstAlpha) {
@@ -172,7 +172,7 @@ public class AttribState {
         blendEquation.glBlendEquationSeparate(modeRGB, modeAlpha);
 
         // Overwrite indexed settings.
-        blendEquationi.clear();
+        if (!blendEquationi.isEmpty()) blendEquationi.clear();
     }
 
     public void glBlendEquationSeparatei(int buf, int modeRGB, int modeAlpha) {
@@ -261,7 +261,7 @@ public class AttribState {
                 break;
             case GL11.GL_BLEND:
                 enableBlend = value;
-                enableBlendi.clear();
+                if (!enableBlendi.isEmpty()) enableBlendi.clear();
                 break;
             case GL11.GL_LIGHTING:
                 enableLighting = value;
@@ -384,7 +384,7 @@ public class AttribState {
         enableCullFace = source.enableCullFace;
 
         enableBlend = source.enableBlend;
-        enableBlendi.clear();
+        if (!enableBlendi.isEmpty()) enableBlendi.clear();
         for (Map.Entry<Integer, BlendEnable> entry : source.enableBlendi.entrySet()) {
             BlendEnable enable = new BlendEnable();
             enable.overwriteWith(entry.getValue());
@@ -422,7 +422,7 @@ public class AttribState {
 
         // Blend enable.
         enableBlend = source.enableBlend;
-        enableBlendi.clear();
+        if (!enableBlendi.isEmpty()) enableBlendi.clear();
         for (Map.Entry<Integer, BlendEnable> entry : source.enableBlendi.entrySet()) {
             BlendEnable enable = new BlendEnable();
             enable.overwriteWith(entry.getValue());
@@ -431,7 +431,7 @@ public class AttribState {
 
         // Blend equation.
         blendEquation.overwriteWith(source.blendEquation);
-        blendEquationi.clear();
+        if (!blendEquationi.isEmpty()) blendEquationi.clear();
         for (Map.Entry<Integer, BlendEquation> entry : source.blendEquationi.entrySet()) {
             BlendEquation equation = new BlendEquation();
             equation.overwriteWith(entry.getValue());
@@ -440,7 +440,7 @@ public class AttribState {
 
         // Blend function.
         blendFunction.overwriteWith(source.blendFunction);
-        blendFunctioni.clear();
+        if (!blendFunctioni.isEmpty()) blendFunctioni.clear();
         for (Map.Entry<Integer, BlendFunction> entry : source.blendFunctioni.entrySet()) {
             BlendFunction function = new BlendFunction();
             function.overwriteWith(entry.getValue());

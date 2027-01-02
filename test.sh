@@ -36,7 +36,8 @@ for platform in linux starsector-core;do
   javac --release 17 -proc:none -cp "$cp" -d "$dir/$suite" "${files[@]}"
   jvm=(timeout 15 java -XX:ActiveProcessorCount=2 -Xmx224m -Xverify:all -Djava.awt.headless=true -Djava.io.tmpdir="$dir" -Duser.home="$dir" -Dlog4j.configuration=file:logs.properties "-javaagent:$fr" "${extra[@]}" -cp "$cp")
   if [[ $suite == bar ]];then
-    (cd "$dir"; "${jvm[@]}" Smoke "$version"; "${jvm[@]}" Names; "${jvm[@]}" QueueTest)
+    (cd "$dir"; "${jvm[@]}" Smoke "$version"; "${jvm[@]}" Names; "${jvm[@]}" QueueTest
+      "${jvm[@]}" Effects; "${jvm[@]}" Flames; "${jvm[@]}" -Dfr.flames=false Flames)
   elif [[ $suite == normals ]];then
     (cd "$dir"; "${jvm[@]}" Normals)
   elif [[ $suite == receipts ]];then

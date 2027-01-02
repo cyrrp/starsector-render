@@ -1,6 +1,8 @@
 package com.genir.renderer.overrides.loading.textures;
 
 import com.genir.renderer.BufferUtil;
+import com.genir.renderer.bridge.context.ContextManager;
+import com.genir.renderer.bridge.context.TextureAtlas;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
@@ -20,6 +22,10 @@ public class TextureBuilder {
 
         com.genir.renderer.bridge.commands.GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
         com.genir.renderer.bridge.commands.GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, internalFormat, texData.width, texData.height, 0, colorType, GL11.GL_UNSIGNED_BYTE, texData.buffer);
+        if (TextureAtlas.ENABLED) {
+            ContextManager.getThreadContext().textureManager.atlas.capture(vanillaPath, textureID, texData,
+                    TextureSetup.clampToEdge(vanillaPath));
+        }
     }
 
     public static TextureData readAndAnalyzeImage(BufferedImage image) {

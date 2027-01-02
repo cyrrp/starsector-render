@@ -164,6 +164,7 @@ public class GL30 {
         }
 
         final Context context = ContextManager.getThreadContext();
+        if (context.textureManager.atlas != null) context.textureManager.atlas.invalidate(texture);
         context.exec.execute(new glFramebufferTexture2D(target, attachment, textarget, texture, level, version));
     }
 

@@ -12,6 +12,8 @@ import org.lwjgl.opengl.GL11;
 import java.awt.*;
 
 public class FontRendererImpl {
+    private static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
+    private PerformanceHud hud;
     private final GeometryBuilder builder = new GeometryBuilder();
     private final Cache cache = new Cache();
 
@@ -78,10 +80,26 @@ public class FontRendererImpl {
             key.highlightAlpha = 0;
         }
 
-        renderGlyphs(key);
+        boolean meter = false;
+        if (text.startsWith("FPS:") && text.contains(", Idle:")) {
+            var state = com.fs.starfarer.api.Global.getSettings() == null ? null : com.fs.starfarer.api.Global.getCurrentState();
+            if (!PerformanceHud.visible(state == com.fs.starfarer.api.GameState.CAMPAIGN,
+                    state == com.fs.starfarer.api.GameState.COMBAT)) return;
+            meter = WINDOWS && PerformanceHud.hardware();
+        }
+        if (meter) {
+            if (hud == null) hud = new PerformanceHud();
+            key.text = hud.panel(text);
+            key.textSize = 15;
+            key.red = 0.60f;
+            key.green = 0.96f;
+            key.blue = 0.90f;
+            key.alpha = 0.95f;
+        }
+        renderGlyphs(key, meter);
     }
 
-    private void renderGlyphs(TextParams params) {
+    private void renderGlyphs(TextParams params, boolean meter) {
         final Context context = ContextManager.getThreadContext();
         Cache.Entry entry = cache.findEntry(params);
         if (entry == null) {
@@ -91,6 +109,37 @@ public class FontRendererImpl {
         TextGeometry geometry = entry.geometry;
 
         model.set(context.matrixTracker.getModelView());
+        // Anchor the combat block to the viewport instead of the original centred FPS label.
+        if (meter && model.m13 < geometry.quadHeight() + params.textSize) {
+            com.genir.renderer.bridge.commands.GL11.glPushMatrix();
+            try {
+                Matrix projection = context.matrixTracker.getProjection();
+                float x = PerformanceHud.align(projection.m00, projection.m03, model.m00, model.m03,
+                        geometry.quadX(), geometry.quadWidth(), true);
+                float y = PerformanceHud.align(projection.m11, projection.m13, model.m11, model.m13,
+                        geometry.quadY(), geometry.quadHeight(), false);
+                PerformanceHud.placement(model.m03 + (x + geometry.quadX()) * model.m00,
+                        model.m13 + (y + geometry.quadY()) * model.m11, geometry.quadWidth() * model.m00,
+                        geometry.quadHeight() * model.m11);
+                com.genir.renderer.bridge.commands.GL11.glTranslatef(x, y, 0);
+                draw(entry);
+            } finally {
+                com.genir.renderer.bridge.commands.GL11.glPopMatrix();
+            }
+            return;
+        }
+        if (meter) {
+            Matrix projection = context.matrixTracker.getProjection();
+            com.genir.renderer.bridge.commands.GL11.glPushMatrix();
+            try {
+                com.genir.renderer.bridge.commands.GL11.glTranslatef(PerformanceHud.inset(projection.m00, projection.m03,
+                        model.m00, model.m03, geometry.quadX(), geometry.quadWidth()), 0, 0);
+                draw(entry);
+            } finally {
+                com.genir.renderer.bridge.commands.GL11.glPopMatrix();
+            }
+            return;
+        }
         model.glTranslatef(geometry.quadX(), geometry.quadY(), 0);
         model.glScalef(geometry.quadWidth(), geometry.quadHeight(), 0);
 
@@ -98,6 +147,11 @@ public class FontRendererImpl {
             return;
         }
 
+        draw(entry);
+    }
+
+    private void draw(Cache.Entry entry) {
+        final Context context = ContextManager.getThreadContext();
         entry.lock.incrementAndGet();
         context.exec.execute(new FontRendererImpl$render(entry));
     }

@@ -161,6 +161,7 @@ public class Context {
 
         try {
             if (isMain) {
+                exec.quads.close();
                 textureManager.shutdown();
             }
 

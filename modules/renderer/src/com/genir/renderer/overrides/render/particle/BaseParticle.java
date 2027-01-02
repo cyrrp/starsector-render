@@ -15,6 +15,7 @@ public abstract class BaseParticle {
      * ADDED FIELDS
      */
     protected static ParticleRenderer renderer;
+    transient byte frVisibility;
     private static Set<Integer> knownTextures;
 
     protected static float groupPosX;

@@ -57,6 +57,66 @@ public class GL11 {
 
     private static GlEnd glEndCommand = new GlEnd();
 
+    private static final boolean BATCH_STATS = Boolean.getBoolean("fr.gpu.stats");
+    private static long submissions, combined, transformed;
+
+    public static boolean startsDraw(GLCommand command) { return command == glBeginCommand; }
+
+    /** Merge only complete independent primitives. A state change or a partial block ends the run. */
+    public static int batch(Context ctx, GLCommand[] commands, float[] args, int from, int end) {
+        int mode = Float.floatToRawIntBits(args[from * 4]);
+        int width = switch (mode) {
+            case org.lwjgl.opengl.GL11.GL_QUADS -> 4;
+            case org.lwjgl.opengl.GL11.GL_TRIANGLES -> 3;
+            case org.lwjgl.opengl.GL11.GL_LINES -> 2;
+            default -> 0;
+        };
+        if (width == 0 || !ctx.attribManager.supportsQuads()) return from;
+        int stop = from, at = from, blocks = 0, total = 0;
+        boolean textured = false;
+        scan: while (at < end && commands[at] == glBeginCommand && Float.floatToRawIntBits(args[at * 4]) == mode) {
+            boolean uv = false;
+            int vertices = 0;
+            for (at++; at < end && commands[at] != glEndCommand; at++) {
+                GLCommand cmd = commands[at];
+                if (cmd == glVertex3fCommand) vertices++;
+                else if (cmd == glTexCoord4fCommand) uv = true;
+                else if (cmd != glColor4fCommand) break scan;
+            }
+            if (at == end || vertices == 0 || vertices % width != 0 || blocks != 0 && uv != textured) break;
+            stop = ++at;
+            total += vertices;
+            blocks++;
+            textured = uv;
+            if (total >= 4096) break;
+            while (at < end && commands[at] == glColor4fCommand) at++;
+        }
+        if (blocks < 2 && total < 32) return from;
+        if (!org.lwjgl.opengl.GLContext.getCapabilities().OpenGL20 || org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM) != 0) return from;
+        var output = ctx.vertexInterceptor;
+        boolean cpu = ctx.matrixManager.setCPUMode(false);
+        try {
+            output.glBegin(mode);
+            for (int i = from + 1; i < stop; i++) {
+                GLCommand cmd = commands[i];
+                int offset = i * 4;
+                if (cmd == glVertex3fCommand) output.gpuVertex(args[offset], args[offset+1], args[offset+2]);
+                else if (cmd == glTexCoord4fCommand || cmd == glColor4fCommand) cmd.run(ctx, args, offset);
+            }
+            output.glEnd();
+        } finally {
+            ctx.matrixManager.setCPUMode(cpu);
+        }
+        if (BATCH_STATS) {
+            combined += blocks;
+            transformed += total;
+            if (++submissions == 1 || submissions % 1000 == 0 || combined == blocks + submissions - 1 && blocks > 1)
+                System.out.println("FR primitive batches: draws=" + submissions + " blocks=" + combined + " vertices=" + transformed);
+        }
+        return stop;
+    }
+
+
     public static void glEnd() {
         final Context context = ContextManager.getThreadContext();
         context.exec.execute(glEndCommand);
@@ -840,6 +900,11 @@ public class GL11 {
         context.exec.execute(new glViewport(x, y, width, height));
     }
 
+    private static void invalidateAtlas(Context ctx, int target) {
+        if (ctx.textureManager.atlas != null && target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D)
+            ctx.textureManager.atlas.invalidate(ctx.attribTracker.getBoundTexture(target));
+    }
+
     public static void glTexParameteri(int target, int pname, int param) {
         record glTexParameteri(int target, int pname, int param) implements GLCommand {
             @Override
@@ -849,6 +914,7 @@ public class GL11 {
         }
 
         final Context context = ContextManager.getThreadContext();
+        invalidateAtlas(context, target);
         context.exec.execute(new glTexParameteri(target, pname, param));
     }
 
@@ -864,6 +930,7 @@ public class GL11 {
 
         final Context context = ContextManager.getThreadContext();
         final BufferSnapshot snapshot = BufferPool.bufferPool.snapshot(param);
+        invalidateAtlas(context, target);
         context.exec.execute(new glTexParameter(target, pname, snapshot));
     }
 
@@ -1090,6 +1157,7 @@ public class GL11 {
 
         final Context context = ContextManager.getThreadContext();
         final BufferSnapshot snapshot = BufferPool.bufferPool.snapshot(pixels);
+        invalidateAtlas(context, target);
         context.exec.execute(new glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, snapshot));
     }
 
@@ -1184,6 +1252,7 @@ public class GL11 {
         }
 
         final Context context = ContextManager.getThreadContext();
+        invalidateAtlas(context, target);
         context.exec.execute(new glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height));
     }
 

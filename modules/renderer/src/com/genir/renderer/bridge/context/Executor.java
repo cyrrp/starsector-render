@@ -8,6 +8,7 @@ import com.genir.renderer.bridge.interfaces.DebugString;
 import com.genir.renderer.bridge.interfaces.GLCommand;
 import com.genir.renderer.bridge.interfaces.GLGetter;
 import com.genir.renderer.bridge.pool.Pool;
+import com.genir.renderer.overrides.render.EngineFlames;
 import org.apache.log4j.Logger;
 
 import java.util.concurrent.*;
@@ -16,6 +17,8 @@ import java.util.concurrent.*;
  * Default implementation. Runs commands in batched on a dedicated thread.
  */
 public class Executor {
+    public final QuadInstances quads = new QuadInstances();
+    public final EngineFlames.Renderer flames = new EngineFlames.Renderer();
     private final Logger logger = Logger.getLogger(Executor.class);
     protected final Context context;
 
@@ -221,6 +224,26 @@ public class Executor {
             try {
                 // logCommand(context, args, i * Frame.ARGS_NUM, commands[i]);
                 command = commands[i];
+                if (QuadInstances.PRIMITIVES && context.isMain &&
+                        com.genir.renderer.bridge.commands.GL11.startsDraw(commands[i])) {
+                    int next = com.genir.renderer.bridge.commands.GL11.batch(context, commands, args, i, frame.getCommandsSize());
+                    if (next > i) {
+                        i = next - 1;
+                        continue;
+                    }
+                }
+                if (QuadInstances.SPRITES && command instanceof com.genir.renderer.overrides.render.Sprite.Sprite$render sprite) {
+                    int count = quads.sprites(context, sprite, commands, i, frame.getCommandsSize());
+                    if (count == 0) count = quads.shortSprites(context, sprite, commands, i, frame.getCommandsSize());
+                    if (count > 0) {
+                        i += count - 1;
+                        continue;
+                    }
+                }
+                if (command instanceof EngineFlames.Draw) {
+                    i += flames.run(context, commands, i, frame.getCommandsSize()) - 1;
+                    continue;
+                }
                 ((GLCommand) command).run(context, args, i * Frame.ARGS_NUM);
             } catch (AssertionError e) {
                 // Do not interrupt application graceful shutdown with

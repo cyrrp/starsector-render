@@ -1,3 +1,42 @@
+v1.2.0-rc.6 · experimental fork
+
+- Moved the hardware display on the title screen a quarter of the way across, clear of mod buttons in the top left corner. In combat it stays at the bottom right.
+- Releases contain the Windows agent only. The Linux agent can still be built from source.
+
+v1.2.0-rc.5 · experimental fork
+
+- Batched engine flames. Each ship's flames are recorded once and drawn together per texture. In one 2,000 DP battle each way the main thread spent about 75% less time per frame on them. FPS in a full battle did not clearly change. `-Dfr.flames=false` restores the game's own drawing.
+- Added an automatic switch to PERFORMANCE below 12 FPS and back above 16. xCORE's menu turns it on. Standalone use needs `-Dfr.detail.auto=12,16`.
+- The game now asks before it creates smoke, debris, glow and nebula particles that a preset leaves out. About 90% of the effects left out in a test battle were never created.
+- PERFORMANCE stops new engine trails at maximum reduction.
+- Skipped clearing per-buffer blend settings when none were set.
+
+v1.2.0-rc.4 · experimental fork
+
+- Fixed Linux shutdown so the renderer calls `quads.close()` to release the instance buffer, vertex arrays and shader programs before closing the display.
+- Added a regression test for buffer deletion before display teardown on both platforms. OpenGL tests now use the same shutdown path as the game.
+
+v1.2.0-rc.3 · experimental fork
+
+- Included Windows and Linux agents with their launchers. The portable build now retains the new batching methods.
+- Batched short sprite runs and compatible primitive draws. Added GPU bounds checks and opt-in CPU culling before instance upload.
+- Added ULTRA, PERFORMANCE and CUSTOM detail settings, lifetime-stable particle visibility and gradual changes to fighter glows.
+- Added a bottom-right hardware HUD with separate campaign and combat visibility. Settings work standalone through JVM options or through the optional xCORE LunaLib menu.
+- Added windowed carrier [results](tools/benchmark/README.md), movement checks and a separate paused sample.
+- Deferred atlas upload until after startup so AFAP 0.5.1 can capture the game's textures.
+
+v1.2.0-rc.2 · experimental fork
+
+- Added opt-in dynamic texture atlas packing, instanced array sampling and a persistent page cache.
+- Added independent mipmaps, texture mutation checks, a separate VRAM budget and fallback for unsupported textures.
+- Added cache and mixed-layer rendering tests. See [benchmark results](tools/benchmark/README.md).
+
+v1.2.0-rc.1 · experimental fork
+
+- Added opt-in GPU transforms and instanced draws for compatible sprite runs and particle batches. Preserved the existing renderer by default.
+- Added a Windows build, regression and pixel tests, and an isolated carrier mission for xCORE.
+- Compared both Windows agents at 1,200, 1,600 and 2,000 combined DP. See the [results](tools/benchmark/README.md).
+
 v1.1.1
 
 - Merged Genir's method lookup, CSV loading and quotation mark changes through 3319e2d0.

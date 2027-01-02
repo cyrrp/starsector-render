@@ -1,5 +1,7 @@
 package com.genir.renderer.overrides.render;
 
+import com.genir.renderer.overrides.CombatDetail;
+
 import com.fs.graphics.TextureHandler;
 import com.genir.renderer.bridge.context.Context;
 import com.genir.renderer.bridge.context.ContextManager;
@@ -131,8 +133,44 @@ public class Sprite {
         command.blendDest = blendDest;
         command.bind = bind;
         command.texClamp = texClamp;
+        command.skipGlow = false;
+        if (CombatDetail.smallEffects && blendSrc == GL11.GL_SRC_ALPHA && blendDest == GL11.GL_ONE && !texClamp) {
+            float scale = CombatDetail.glowAlpha(command.quadWidth, command.quadHeight);
+            command.skipGlow = scale == 0;
+            if (!command.skipGlow) command.a *= scale;
+        }
 
         runCommand(command);
+    }
+
+    /**
+     * ADDED METHOD
+     * <p>
+     * Replaces renderAtCenter in the engine flame methods. The game sets additive blending
+     * once in the constructor of its flame renderer, and never clamps the texture.
+     */
+    public void renderEngineGlow(float x, float y) {
+        if (texture == null) {
+            return;
+        }
+
+        float a = ((byte) ((int) ((float) color.getAlpha() * alphaMult)) & 0xFF) / 255f;
+        boolean skip = false;
+        if (CombatDetail.smallEffects) {
+            float scale = CombatDetail.glowAlpha(width, height);
+            skip = scale == 0;
+            if (!skip) a *= scale;
+        }
+
+        boolean pivot = centerX != -1 && centerY != -1;
+        EngineFlames.glow(
+                texture.TextureHandler_getTextureID(),
+                x - width / 2 + (float) offsetX + width / 2,
+                y - height / 2 + (float) offsetY + height / 2,
+                angle, pivot ? centerX : width / 2, pivot ? centerY : height / 2,
+                width, height, texX, texY, texWidth, texHeight,
+                color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, a, skip
+        );
     }
 
     /**
@@ -202,11 +240,23 @@ public class Sprite {
         public int blendDest;
         public boolean bind;
         public boolean texClamp;
+        public boolean skipGlow;
 
         @Override
         public void run(Context context, float[] args, int argsOffset) {
             if (bind) {
                 org.lwjgl.opengl.GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureID);
+            }
+
+            if (skipGlow) {
+                context.attribManager.glEnable(GL11.GL_TEXTURE_2D);
+                context.attribManager.glDisable(GL11.GL_BLEND);
+                context.attribManager.glBlendFunc(blendSrc, blendDest);
+                context.drawManager.glColor4f(r,g,b,a);
+                context.vertexInterceptor.glColor4f(r,g,b,a);
+                context.vertexInterceptor.glTexCoord4f(texX + texWidth, texY, 0, 1);
+                spritePool.put(this);
+                return;
             }
 
             if (texClamp) {

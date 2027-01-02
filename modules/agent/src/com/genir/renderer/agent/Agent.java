@@ -19,6 +19,8 @@ public final class Agent {
 
         // Set version property for other mods to check.
         System.setProperty("fr.version", Version.getVersion());
+        System.setProperty("fr.detail.supported", "true");
+        System.setProperty("fr.detail.auto.supported", "true");
 
         // Expected Windows Starsector 0.98a-RC8 checksum: 5dd222b9e266d2ac2d63b3dad4983eb05caaf5a247d7dfb82aaeba47ea774cc8
         String checksum = getSha256(Path.of("starfarer_obf.jar"));

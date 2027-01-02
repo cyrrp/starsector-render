@@ -1,6 +1,7 @@
 package com.genir.renderer.overrides.render.particle;
 
 import com.genir.renderer.ArrayViewList;
+import com.genir.renderer.overrides.CombatDetail;
 
 import java.util.Arrays;
 import java.util.List;
@@ -21,6 +22,7 @@ public class DynamicParticleGroup {
      */
     private BaseParticle[] particlesArray;
     private int particlesNum;
+    private int effectKind;
 
     /**
      * STUB
@@ -56,12 +58,22 @@ public class DynamicParticleGroup {
      * REPLACED METHOD
      */
     public void add(BaseParticle particle) {
+        if (!CombatDetail.skipAdded(effectKind)) addChosen(particle);
+    }
+
+    /**
+     * ADDED METHOD
+     * <p>
+     * For code that asked CombatDetail before it created the particle.
+     */
+    public void addChosen(BaseParticle particle) {
         init();
 
         if (particlesArray.length == particlesNum) {
             particlesArray = Arrays.copyOf(particlesArray, particlesArray.length * 2);
         }
 
+        particle.frVisibility = (byte) (effectKind != 0 ? 1 : 0); // undecided until the group knows its kind
         particlesArray[particlesNum] = particle;
 
         particlesNum++;
@@ -92,6 +104,7 @@ public class DynamicParticleGroup {
      * REPLACED METHOD
      */
     public void render(float posX, float posY) {
+        if (CombatDetail.layer != 0) effectKind = CombatDetail.layer;
         if (particlesNum == 0) {
             return;
         }
@@ -102,7 +115,9 @@ public class DynamicParticleGroup {
         first.initGroupRendering(posX, posY);
 
         for (int i = 0; i < particlesNum; i++) {
-            particlesArray[i].render();
+            BaseParticle particle = particlesArray[i];
+            particle.frVisibility = CombatDetail.visibility(particle, particle.frVisibility);
+            if (particle.frVisibility > 0) particle.render();
         }
 
         first.postBatch();

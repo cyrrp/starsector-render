@@ -110,6 +110,10 @@ public class BytecodeClassTransformer implements ClassFileTransformer {
             transformer.renameMethod(symbols.CombatEngine_advance, "advance_vanilla");
             transformer.removeMethod("render", "(Z)V");
             transformer.mergeClass("com/genir/renderer/overrides/CombatEngine");
+            transformer.targetBytes = EffectGuard.guard(className, transformer.targetBytes);
+
+        } else if (EffectGuard.handles(className)) {
+            transformer.targetBytes = EffectGuard.guard(className, targetBytes);
 
         } else if (className.equals(symbols.HullSpecStore.name)) {
             transformer.removeMethod(symbols.HullSpecStore_addHullSpec);
@@ -222,7 +226,11 @@ public class BytecodeClassTransformer implements ClassFileTransformer {
             transformer.mergeClass("com/genir/renderer/overrides/loading/CSVLoader");
 
         } else {
-            return null;
+            byte[] flames = FlameRedirector.redirect(className, targetBytes, symbols);
+            if (flames == null) {
+                return null;
+            }
+            transformer.targetBytes = flames;
         }
 
         return transformer;
